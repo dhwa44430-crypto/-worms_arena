@@ -200,7 +200,7 @@ class _StatBadge extends StatelessWidget {
 }
 
 class WormsArenaGame extends FlameGame with PanDetector {
-  static const double arenaRadius = 5000;
+  static const double arenaRadius = 4000;
   static const double zoneEdgeInset = 90;
   static const double normalSpeed = 195;
   static const double boostSpeed = 320;
@@ -224,7 +224,7 @@ class WormsArenaGame extends FlameGame with PanDetector {
     foodSpawner = FoodSpawner(targetFoodCount: 26000);
     world.add(foodSpawner);
 
-    botSpawner = BotSpawner(targetBotCount: 15);
+    botSpawner = BotSpawner(targetBotCount: 10);
     world.add(botSpawner);
 
     worm = WormPlayer(startPosition: Vector2.zero());
@@ -263,7 +263,7 @@ class WormsArenaGame extends FlameGame with PanDetector {
     scoreNotifier.value = 0;
     lengthNotifier.value = worm.segmentCount;
     gameOverNotifier.value = false;
-    botSpawner = BotSpawner(targetBotCount: 15);
+    botSpawner = BotSpawner(targetBotCount: 10);
     world.add(botSpawner);
   }
 
