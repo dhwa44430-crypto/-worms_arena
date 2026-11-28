@@ -224,7 +224,7 @@ class WormsArenaGame extends FlameGame with PanDetector {
     foodSpawner = FoodSpawner(targetFoodCount: 26000);
     world.add(foodSpawner);
 
-    botSpawner = BotSpawner(targetBotCount: 10);
+    botSpawner = BotSpawner(targetBotCount: 15);
     world.add(botSpawner);
 
     worm = WormPlayer(startPosition: Vector2.zero());
@@ -263,7 +263,7 @@ class WormsArenaGame extends FlameGame with PanDetector {
     scoreNotifier.value = 0;
     lengthNotifier.value = worm.segmentCount;
     gameOverNotifier.value = false;
-    botSpawner = BotSpawner(targetBotCount: 10);
+    botSpawner = BotSpawner(targetBotCount: 15);
     world.add(botSpawner);
   }
 
