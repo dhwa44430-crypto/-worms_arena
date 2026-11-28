@@ -409,7 +409,7 @@ class FoodSpawner extends Component with HasGameReference<WormsArenaGame> {
         effectType: effect,
         emoji: chosenEmoji,
         respawnOnEat: respawnOnEat,
-        remainingLifeSeconds: null,
+        remainingLifeSeconds: respawnOnEat ? null : 25.0,
       ),
     );
   }
