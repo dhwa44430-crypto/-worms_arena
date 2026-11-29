@@ -2,7 +2,6 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flame/components.dart';
-import 'package:flutter/foundation.dart';
 import 'package:worms_arena/food.dart';
 import 'package:worms_arena/main.dart';
 
@@ -288,7 +287,6 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
 
   void dieAndDropFood() {
     if (_isDead) return;
-    debugPrint('Bot died at (${position.x.toStringAsFixed(1)}, ${position.y.toStringAsFixed(1)}), foodsEaten=$_foodsEaten, len=${position.length.toStringAsFixed(1)}');
     _isDead = true;
     _lockedMagnetFoods.clear();
 
