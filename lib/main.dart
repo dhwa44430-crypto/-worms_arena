@@ -213,7 +213,7 @@ class WormsArenaGame extends FlameGame with PanDetector {
     await super.onLoad();
     world.add(ArenaBackground(radius: arenaRadius));
 
-    foodSpawner = FoodSpawner(targetFoodCount: 18000);
+    foodSpawner = FoodSpawner(targetFoodCount: 14000);
     world.add(foodSpawner);
 
     botSpawner = BotSpawner(targetBotCount: 10);
