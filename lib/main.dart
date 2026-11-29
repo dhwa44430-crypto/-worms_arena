@@ -369,6 +369,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   int segmentCount = 5;
   int score = 0;
   bool isDead = false;
+  int _foodsEaten = 0;
   double _boostDrainTimer = 0;
   double _magnetTimer = 0;
   double _foodBoostTimer = 0;
@@ -392,17 +393,17 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   }
 
   double get _bodyRadius {
-    if (segmentCount <= 5000) {
+    if (_foodsEaten <= 20) {
       return 8.5;
-    } else if (segmentCount <= 10000) {
-      final t = (segmentCount - 5000) / 5000.0;
+    } else if (_foodsEaten <= 50) {
+      final t = (_foodsEaten - 20) / 30.0;
       return 8.5 + t * (14.0 - 8.5);
-    } else if (segmentCount <= 15000) {
-      final t = (segmentCount - 10000) / 5000.0;
-      return 14.0 + t * (22.0 - 14.0);
+    } else if (_foodsEaten <= 100) {
+      final t = (_foodsEaten - 50) / 50.0;
+      return 14.0 + t * (24.0 - 14.0);
     } else {
-      final t = ((segmentCount - 15000) / 5000.0).clamp(0.0, 1.0);
-      return 22.0 + t * (34.0 - 22.0);
+      final t = ((_foodsEaten - 100) / 100.0).clamp(0.0, 1.0);
+      return 24.0 + t * (34.0 - 24.0);
     }
   }
 
@@ -415,6 +416,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       _foodBoostTimer = 10.0;
     }
     food.removeFromParent();
+    _foodsEaten += 1;
     if (segmentCount < maxSegmentCount) {
       _growthCarry += food.growthValue * _growthScale;
       final gainedSegments = _growthCarry.floor();
@@ -434,6 +436,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     segmentCount = 5;
     score = 0;
     isDead = false;
+    _foodsEaten = 0;
     _boostDrainTimer = 0;
     _magnetTimer = 0;
     _foodBoostTimer = 0;
