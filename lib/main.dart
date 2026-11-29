@@ -372,12 +372,41 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   double _magnetTimer = 0;
   double _foodBoostTimer = 0;
   double _magnetWaveTime = 0;
+  double _growthCarry = 0;
   final Set<dynamic> _lockedMagnetFoods = {};
   final List<Vector2> pathHistory = [];
   List<Vector2> currentSegmentPositions = [];
 
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
+
+  double get _currentTurnSpeed {
+    final extraSegments = max(0, segmentCount - 12);
+    return max(14.5, 24.0 - (extraSegments * 0.04));
+  }
+
+  double get _growthScale {
+    final extraSegments = max(0, segmentCount - 12);
+    return max(0.35, 1.0 - (extraSegments * 0.003));
+  }
+
+  void _applyFoodConsumption(dynamic food) {
+    if (food.effectType == FoodEffectType.magnet) {
+      _magnetTimer = 10.0;
+    } else if (food.effectType == FoodEffectType.boost) {
+      _foodBoostTimer = 10.0;
+    }
+    food.removeFromParent();
+    _growthCarry += food.growthValue * _growthScale;
+    final gainedSegments = _growthCarry.floor();
+    if (gainedSegments > 0) {
+      _growthCarry -= gainedSegments;
+      segmentCount += gainedSegments;
+    }
+    score = (score + food.growthValue * 10).toInt();
+    game.scoreNotifier.value = score;
+    game.lengthNotifier.value = segmentCount;
+  }
 
   void reset(Vector2 startPosition) {
     head.position = startPosition.clone();
@@ -389,6 +418,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     _magnetTimer = 0;
     _foodBoostTimer = 0;
     _magnetWaveTime = 0;
+    _growthCarry = 0;
     _lockedMagnetFoods.clear();
     pathHistory.clear();
     for (int i = 0; i < 400; i++) {
@@ -423,7 +453,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     if (desiredDir != null && desiredDir.length > 0) {
       final targetAngle = atan2(desiredDir.y, desiredDir.x);
       final diff = _normalizeAngle(targetAngle - angle);
-      const maxTurnSpeed = 24.0;
+      final maxTurnSpeed = _currentTurnSpeed;
       angle += diff.clamp(-maxTurnSpeed * dt, maxTurnSpeed * dt);
       angle = _normalizeAngle(angle);
     }
@@ -502,16 +532,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       final reach = eatRadius + food.radius;
       if (dist <= reach) {
         _lockedMagnetFoods.remove(food);
-        if (food.effectType == FoodEffectType.magnet) {
-          _magnetTimer = 10.0;
-        } else if (food.effectType == FoodEffectType.boost) {
-          _foodBoostTimer = 10.0;
-        }
-        food.removeFromParent();
-        segmentCount = (segmentCount + food.growthValue).toInt();
-        score = (score + food.growthValue * 10).toInt();
-        game.scoreNotifier.value = score;
-        game.lengthNotifier.value = segmentCount;
+        _applyFoodConsumption(food);
       } else {
         final step = min(dist, pullSpeed * dt);
         food.position.x += (dx / dist) * step;
@@ -588,17 +609,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       final dy = hy - food.position.y;
       if (dx * dx + dy * dy <= reach * reach) {
         _lockedMagnetFoods.remove(food);
-        if (food.effectType == FoodEffectType.magnet) {
-          _magnetTimer = 10.0;
-        } else if (food.effectType == FoodEffectType.boost) {
-          _foodBoostTimer = 10.0;
-        }
-        food.removeFromParent();
-        segmentCount = (segmentCount + food.growthValue).toInt();
-        score = (score + food.growthValue * 10).toInt();
-
-        game.scoreNotifier.value = score;
-        game.lengthNotifier.value = segmentCount;
+        _applyFoodConsumption(food);
       }
     }
   }
