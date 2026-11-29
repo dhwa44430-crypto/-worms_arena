@@ -6,6 +6,7 @@ import 'package:worms_arena/food.dart';
 import 'package:worms_arena/main.dart';
 
 class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
+  static const int maxSegmentCount = 20000;
   final Random _random = Random();
   @override
   double angle;
@@ -16,6 +17,9 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
   double _aiTimer = 0;
   double _targetAngle;
   bool _isDead = false;
+  int _foodsEaten = 0;
+  int _score = 0;
+  double _growthCarry = 0;
   double _magnetTimer = 0;
   double _boostTimer = 0;
   List<Vector2> _cachedSegments = [];
@@ -30,6 +34,28 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
     required this.secondaryColor,
   })  : _targetAngle = angle,
         super(position: startPosition, anchor: Anchor.center);
+
+  double get _growthScale {
+    final extraSegments = max(0, segmentCount - 5);
+    return max(0.18, 1.0 - (extraSegments * 0.012));
+  }
+
+  double get _bodyRadius {
+    if (_foodsEaten <= 50) {
+      return 8.5;
+    } else if (_foodsEaten <= 150) {
+      final t = (_foodsEaten - 50) / 100.0;
+      return 8.5 + t * (12.0 - 8.5);
+    } else if (_foodsEaten <= 500) {
+      final t = (_foodsEaten - 150) / 350.0;
+      return 12.0 + t * (18.0 - 12.0);
+    } else {
+      final t = ((_foodsEaten - 500) / 700.0).clamp(0.0, 1.0);
+      return 18.0 + t * (28.0 - 18.0);
+    }
+  }
+
+  double get _headRadius => _bodyRadius + 2.2;
 
   @override
   Future<void> onLoad() async {
@@ -167,7 +193,16 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
           _boostTimer = 4.0;
         }
         food.removeFromParent();
-        segmentCount += food.growthValue;
+        _foodsEaten += 1;
+        if (_score < 5000 && segmentCount < maxSegmentCount) {
+          _growthCarry += food.growthValue * _growthScale;
+          final gainedSegments = _growthCarry.floor();
+          if (gainedSegments > 0) {
+            _growthCarry -= gainedSegments;
+            segmentCount = min(maxSegmentCount, segmentCount + gainedSegments);
+          }
+        }
+        _score = (_score + food.growthValue).toInt();
       }
     }
   }
@@ -236,24 +271,26 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
   @override
   void render(Canvas canvas) {
     final segments = sampleSegmentPositions();
+    final radius = _bodyRadius;
+    final headRadius = _headRadius;
 
     for (int i = segments.length - 1; i >= 0; i--) {
       final pos = segments[i];
       final localPos = Offset(pos.x - position.x, pos.y - position.y);
       final isHead = i == 0;
-      final radius = isHead ? 15.0 : max(7.5, 13.5 - (i * 0.05));
+      final segRadius = isHead ? headRadius : radius;
 
       final paint = Paint()
         ..color = isHead
             ? primaryColor
             : (i % 2 == 0 ? primaryColor : secondaryColor);
 
-      canvas.drawCircle(localPos, radius, paint);
+      canvas.drawCircle(localPos, segRadius, paint);
 
       if (isHead) {
-        final eyeOffset = Offset(cos(angle) * 5.5, sin(angle) * 5.5);
+        final eyeOffset = Offset(cos(angle) * (headRadius * 0.38), sin(angle) * (headRadius * 0.38));
         final eyePaint = Paint()..color = const Color(0xFF0B0F19);
-        canvas.drawCircle(localPos + eyeOffset, 3.0, eyePaint);
+        canvas.drawCircle(localPos + eyeOffset, max(2.0, headRadius * 0.2), eyePaint);
       }
     }
   }
