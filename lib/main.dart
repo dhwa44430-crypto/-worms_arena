@@ -389,21 +389,21 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   double get _growthScale {
     final extraSegments = max(0, segmentCount - 5);
-    return max(0.35, 1.0 - (extraSegments * 0.003));
+    return max(0.18, 1.0 - (extraSegments * 0.012));
   }
 
   double get _bodyRadius {
-    if (_foodsEaten <= 20) {
+    if (_foodsEaten <= 50) {
       return 8.5;
-    } else if (_foodsEaten <= 50) {
-      final t = (_foodsEaten - 20) / 30.0;
-      return 8.5 + t * (14.0 - 8.5);
-    } else if (_foodsEaten <= 100) {
-      final t = (_foodsEaten - 50) / 50.0;
-      return 14.0 + t * (24.0 - 14.0);
+    } else if (_foodsEaten <= 150) {
+      final t = (_foodsEaten - 50) / 100.0;
+      return 8.5 + t * (12.0 - 8.5);
+    } else if (_foodsEaten <= 300) {
+      final t = (_foodsEaten - 150) / 150.0;
+      return 12.0 + t * (18.0 - 12.0);
     } else {
-      final t = ((_foodsEaten - 100) / 100.0).clamp(0.0, 1.0);
-      return 24.0 + t * (34.0 - 24.0);
+      final t = ((_foodsEaten - 300) / 200.0).clamp(0.0, 1.0);
+      return 18.0 + t * (28.0 - 18.0);
     }
   }
 
