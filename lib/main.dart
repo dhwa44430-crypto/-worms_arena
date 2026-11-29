@@ -392,8 +392,18 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   }
 
   double get _bodyRadius {
-    final extraSegments = max(0, segmentCount - 5);
-    return min(26.0, 8.5 + (extraSegments * 0.18));
+    if (segmentCount <= 5000) {
+      return 8.5;
+    } else if (segmentCount <= 10000) {
+      final t = (segmentCount - 5000) / 5000.0;
+      return 8.5 + t * (11.5 - 8.5);
+    } else if (segmentCount <= 15000) {
+      final t = (segmentCount - 10000) / 5000.0;
+      return 11.5 + t * (16.5 - 11.5);
+    } else {
+      final t = ((segmentCount - 15000) / 5000.0).clamp(0.0, 1.0);
+      return 16.5 + t * (26.0 - 16.5);
+    }
   }
 
   double get _headRadius => _bodyRadius + 1.8;
