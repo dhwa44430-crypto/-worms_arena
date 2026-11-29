@@ -64,8 +64,9 @@ jobs:
             echo "No APK changes to commit"
           else
             git commit -m "chore: build worms-arena.apk automatically"
-            git pull --rebase origin main
-            git push
+            git fetch origin main
+            git checkout --theirs worms-arena.apk 2>/dev/null || true
+            git push origin HEAD:main --force-with-lease
           fi
 
       - name: Upload APK to Release
