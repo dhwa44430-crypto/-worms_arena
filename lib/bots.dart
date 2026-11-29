@@ -22,6 +22,8 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
   double _growthCarry = 0;
   double _magnetTimer = 0;
   double _boostTimer = 0;
+  double _magnetWaveTime = 0;
+  final Set<dynamic> _lockedMagnetFoods = {};
   List<Vector2> _cachedSegments = [];
   int _cachedSegmentCount = -1;
   Vector2? _lastSampledHeadPos;
@@ -57,6 +59,25 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
 
   double get _headRadius => _bodyRadius + 2.2;
 
+  void _applyFoodConsumption(dynamic food) {
+    if (food.effectType == FoodEffectType.magnet) {
+      _magnetTimer = 10.0;
+    } else if (food.effectType == FoodEffectType.boost) {
+      _boostTimer = 10.0;
+    }
+    food.removeFromParent();
+    _foodsEaten += 1;
+    if (_score < 5000 && segmentCount < maxSegmentCount) {
+      _growthCarry += food.growthValue * _growthScale;
+      final gainedSegments = _growthCarry.floor();
+      if (gainedSegments > 0) {
+        _growthCarry -= gainedSegments;
+        segmentCount = min(maxSegmentCount, segmentCount + gainedSegments);
+      }
+    }
+    _score = (_score + food.growthValue).toInt();
+  }
+
   @override
   Future<void> onLoad() async {
     await super.onLoad();
@@ -75,6 +96,9 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
 
     if (_magnetTimer > 0) {
       _magnetTimer = max(0.0, _magnetTimer - dt);
+      _magnetWaveTime += dt;
+    } else {
+      _lockedMagnetFoods.clear();
     }
     if (_boostTimer > 0) {
       _boostTimer = max(0.0, _boostTimer - dt);
@@ -87,7 +111,7 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
     angle += diff.clamp(-maxTurnSpeed * dt, maxTurnSpeed * dt);
     angle = _normalizeAngle(angle);
 
-    final botSpeed = _boostTimer > 0 ? 275.0 : 165.0;
+    final botSpeed = _boostTimer > 0 ? 320.0 : 165.0;
     position += Vector2(cos(angle), sin(angle)) * botSpeed * dt;
 
     // إذا خرج البوت عن حدود الساحة يموت ويتحول إلى طعام
@@ -116,20 +140,53 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
   }
 
   void _pullNearbyFood(double dt) {
-    const magnetRadius = 220.0;
+    const magnetRadius = 230.0;
     const magnetRadiusSq = magnetRadius * magnetRadius;
-    const pullSpeed = 340.0;
+    const pullSpeed = 350.0;
+    const frontSpreadAngle = 0.72;
+    const eatRadius = 24.0;
     final bx = position.x;
     final by = position.y;
+    final aimAngle = _targetAngle;
 
-    for (final food in game.foodSpawner.getFoodsNear(position, magnetRadius)) {
-      if (food.isRemoved) continue;
+    _lockedMagnetFoods.removeWhere((f) => f.isRemoved);
+
+    for (final food in List.of(_lockedMagnetFoods)) {
+      if (food.isRemoved) {
+        _lockedMagnetFoods.remove(food);
+        continue;
+      }
       final dx = bx - food.position.x;
       final dy = by - food.position.y;
-      final distSq = dx * dx + dy * dy;
+      final dist = sqrt(dx * dx + dy * dy);
+      if (dist <= 0) continue;
+
+      final reach = eatRadius + food.radius;
+      if (dist <= reach) {
+        _lockedMagnetFoods.remove(food);
+        _applyFoodConsumption(food);
+      } else {
+        final step = min(dist, pullSpeed * dt);
+        food.position.x += (dx / dist) * step;
+        food.position.y += (dy / dist) * step;
+      }
+    }
+
+    for (final food in game.foodSpawner.getFoodsNear(position, magnetRadius)) {
+      if (food.isRemoved || _lockedMagnetFoods.contains(food)) continue;
+      final toFoodX = food.position.x - bx;
+      final toFoodY = food.position.y - by;
+      final distSq = toFoodX * toFoodX + toFoodY * toFoodY;
       if (distSq > 0 && distSq <= magnetRadiusSq) {
+        final angleToFood = atan2(toFoodY, toFoodX);
+        final angleDiff = _normalizeAngle(angleToFood - aimAngle).abs();
+        if (angleDiff > frontSpreadAngle) continue;
+
+        _lockedMagnetFoods.add(food);
         final dist = sqrt(distSq);
         final step = min(dist, pullSpeed * dt);
+        final dx = bx - food.position.x;
+        final dy = by - food.position.y;
         food.position.x += (dx / dist) * step;
         food.position.y += (dy / dist) * step;
       }
@@ -177,7 +234,7 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
   }
 
   void _checkEatingFood() {
-    const eatRadius = 22.0;
+    const eatRadius = 24.0;
     final bx = position.x;
     final by = position.y;
 
@@ -187,22 +244,8 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
       final dx = bx - food.position.x;
       final dy = by - food.position.y;
       if (dx * dx + dy * dy <= reach * reach) {
-        if (food.effectType == FoodEffectType.magnet) {
-          _magnetTimer = 6.0;
-        } else if (food.effectType == FoodEffectType.boost) {
-          _boostTimer = 4.0;
-        }
-        food.removeFromParent();
-        _foodsEaten += 1;
-        if (_score < 5000 && segmentCount < maxSegmentCount) {
-          _growthCarry += food.growthValue * _growthScale;
-          final gainedSegments = _growthCarry.floor();
-          if (gainedSegments > 0) {
-            _growthCarry -= gainedSegments;
-            segmentCount = min(maxSegmentCount, segmentCount + gainedSegments);
-          }
-        }
-        _score = (_score + food.growthValue).toInt();
+        _lockedMagnetFoods.remove(food);
+        _applyFoodConsumption(food);
       }
     }
   }
@@ -245,6 +288,7 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
   void dieAndDropFood() {
     if (_isDead) return;
     _isDead = true;
+    _lockedMagnetFoods.clear();
 
     final segments = sampleSegmentPositions();
     for (int i = 0; i < segments.length; i += 2) {
@@ -268,8 +312,43 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
     return a;
   }
 
+  void _drawMagnetLines(Canvas canvas) {
+    if (_magnetTimer <= 0) return;
+
+    const waveCount = 3;
+    const waveCycleSeconds = 1.45; // سرعة ثابتة ومبطّأة للموجات
+    const minRadius = 24.0;
+    const maxRadius = 155.0;
+    const spreadAngle = 0.72; // موجة أمامية فقط حول اتجاه الرأس
+    final fade = (_magnetTimer / 0.8).clamp(0.0, 1.0);
+
+    for (int w = 0; w < waveCount; w++) {
+      final progress = (((_magnetWaveTime / waveCycleSeconds) + (w / waveCount)) % 1.0);
+      final radius = minRadius + progress * (maxRadius - minRadius);
+      final envelope = sin(progress * pi);
+      final alpha = (envelope * 0.82 * fade).clamp(0.0, 1.0);
+      if (alpha <= 0.02) continue;
+
+      final wavePaint = Paint()
+        ..color = Color.fromRGBO(255, 255, 255, alpha)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4 * (0.65 + 0.35 * envelope)
+        ..strokeCap = StrokeCap.round;
+
+      final rect = Rect.fromCircle(center: Offset.zero, radius: radius);
+      canvas.drawArc(
+        rect,
+        angle - spreadAngle,
+        spreadAngle * 2,
+        false,
+        wavePaint,
+      );
+    }
+  }
+
   @override
   void render(Canvas canvas) {
+    _drawMagnetLines(canvas);
     final segments = sampleSegmentPositions();
     final radius = _bodyRadius;
     final headRadius = _headRadius;
