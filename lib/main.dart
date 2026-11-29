@@ -363,6 +363,7 @@ class WormHeadAnchor extends PositionComponent {
 }
 
 class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
+  static const int maxSegmentCount = 20000;
   final WormHeadAnchor head;
   double angle = 0;
   int segmentCount = 5;
@@ -392,10 +393,10 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   double get _bodyRadius {
     final extraSegments = max(0, segmentCount - 5);
-    return min(18.0, 8.5 + (extraSegments * 0.08));
+    return min(26.0, 8.5 + (extraSegments * 0.18));
   }
 
-  double get _headRadius => _bodyRadius + 1.5;
+  double get _headRadius => _bodyRadius + 1.8;
 
   void _applyFoodConsumption(dynamic food) {
     if (food.effectType == FoodEffectType.magnet) {
@@ -404,11 +405,13 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       _foodBoostTimer = 10.0;
     }
     food.removeFromParent();
-    _growthCarry += food.growthValue * _growthScale;
-    final gainedSegments = _growthCarry.floor();
-    if (gainedSegments > 0) {
-      _growthCarry -= gainedSegments;
-      segmentCount += gainedSegments;
+    if (segmentCount < maxSegmentCount) {
+      _growthCarry += food.growthValue * _growthScale;
+      final gainedSegments = _growthCarry.floor();
+      if (gainedSegments > 0) {
+        _growthCarry -= gainedSegments;
+        segmentCount = min(maxSegmentCount, segmentCount + gainedSegments);
+      }
     }
     score = (score + food.growthValue * 10).toInt();
     game.scoreNotifier.value = score;
