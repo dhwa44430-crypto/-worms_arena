@@ -417,7 +417,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     }
     food.removeFromParent();
     _foodsEaten += 1;
-    if (segmentCount < maxSegmentCount) {
+    if (score < 5000 && segmentCount < maxSegmentCount) {
       _growthCarry += food.growthValue * _growthScale;
       final gainedSegments = _growthCarry.floor();
       if (gainedSegments > 0) {
