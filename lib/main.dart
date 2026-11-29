@@ -390,11 +390,11 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     } else if (_foodsEaten <= 150) {
       final t = (_foodsEaten - 50) / 100.0;
       return 8.5 + t * (12.0 - 8.5);
-    } else if (_foodsEaten <= 500) {
-      final t = (_foodsEaten - 150) / 350.0;
+    } else if (_foodsEaten <= 1000) {
+      final t = (_foodsEaten - 150) / 850.0;
       return 12.0 + t * (18.0 - 12.0);
     } else {
-      final t = ((_foodsEaten - 500) / 1500.0).clamp(0.0, 1.0);
+      final t = ((_foodsEaten - 1000) / 2000.0).clamp(0.0, 1.0);
       return 18.0 + t * (28.0 - 18.0);
     }
   }
