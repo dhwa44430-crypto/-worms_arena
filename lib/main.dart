@@ -61,14 +61,6 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                       color: const Color(0xFFFFBE0B),
                     ),
                   ),
-                  ValueListenableBuilder<int>(
-                    valueListenable: _game.lengthNotifier,
-                    builder: (_, length, __) => _StatBadge(
-                      label: 'الطول',
-                      value: '$length',
-                      color: const Color(0xFF00F5D4),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -402,7 +394,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       final t = (_foodsEaten - 150) / 350.0;
       return 12.0 + t * (18.0 - 12.0);
     } else {
-      final t = ((_foodsEaten - 500) / 700.0).clamp(0.0, 1.0);
+      final t = ((_foodsEaten - 500) / 1500.0).clamp(0.0, 1.0);
       return 18.0 + t * (28.0 - 18.0);
     }
   }
