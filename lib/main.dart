@@ -213,7 +213,7 @@ class WormsArenaGame extends FlameGame with PanDetector {
   bool isBoosting = false;
 
   final ValueNotifier<int> scoreNotifier = ValueNotifier<int>(0);
-  final ValueNotifier<int> lengthNotifier = ValueNotifier<int>(12);
+  final ValueNotifier<int> lengthNotifier = ValueNotifier<int>(5);
   final ValueNotifier<bool> gameOverNotifier = ValueNotifier<bool>(false);
 
   @override
@@ -365,7 +365,7 @@ class WormHeadAnchor extends PositionComponent {
 class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   final WormHeadAnchor head;
   double angle = 0;
-  int segmentCount = 12;
+  int segmentCount = 5;
   int score = 0;
   bool isDead = false;
   double _boostDrainTimer = 0;
@@ -381,14 +381,21 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       : head = WormHeadAnchor(position: startPosition);
 
   double get _currentTurnSpeed {
-    final extraSegments = max(0, segmentCount - 12);
+    final extraSegments = max(0, segmentCount - 5);
     return max(14.5, 24.0 - (extraSegments * 0.04));
   }
 
   double get _growthScale {
-    final extraSegments = max(0, segmentCount - 12);
+    final extraSegments = max(0, segmentCount - 5);
     return max(0.35, 1.0 - (extraSegments * 0.003));
   }
+
+  double get _bodyRadius {
+    final extraSegments = max(0, segmentCount - 5);
+    return min(18.0, 8.5 + (extraSegments * 0.08));
+  }
+
+  double get _headRadius => _bodyRadius + 1.5;
 
   void _applyFoodConsumption(dynamic food) {
     if (food.effectType == FoodEffectType.magnet) {
@@ -411,7 +418,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   void reset(Vector2 startPosition) {
     head.position = startPosition.clone();
     angle = 0;
-    segmentCount = 12;
+    segmentCount = 5;
     score = 0;
     isDead = false;
     _boostDrainTimer = 0;
@@ -665,23 +672,25 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     if (isDead) return;
     _drawMagnetLines(canvas);
     final segmentPositions = currentSegmentPositions;
+    final radius = _bodyRadius;
+    final headRadius = _headRadius;
 
     for (int i = segmentPositions.length - 1; i >= 0; i--) {
       final pos = segmentPositions[i];
       final isHead = i == 0;
-      final radius = isHead ? 16.0 : max(8.0, 14.5 - (i * 0.06));
+      final segRadius = isHead ? headRadius : radius;
 
       final paint = Paint()
         ..color = isHead
             ? const Color(0xFF00F5D4)
             : (i % 2 == 0 ? const Color(0xFF00BBF9) : const Color(0xFF3A86FF));
 
-      canvas.drawCircle(Offset(pos.x, pos.y), radius, paint);
+      canvas.drawCircle(Offset(pos.x, pos.y), segRadius, paint);
 
       if (isHead) {
-        final eyeOffset = Offset(cos(angle) * 6, sin(angle) * 6);
+        final eyeOffset = Offset(cos(angle) * (headRadius * 0.38), sin(angle) * (headRadius * 0.38));
         final eyePaint = Paint()..color = const Color(0xFF0B0F19);
-        canvas.drawCircle(Offset(pos.x, pos.y) + eyeOffset, 3.2, eyePaint);
+        canvas.drawCircle(Offset(pos.x, pos.y) + eyeOffset, max(2.0, headRadius * 0.2), eyePaint);
       }
     }
   }
