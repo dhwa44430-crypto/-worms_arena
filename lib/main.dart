@@ -425,7 +425,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
         segmentCount = min(maxSegmentCount, segmentCount + gainedSegments);
       }
     }
-    score = (score + food.growthValue * 10).toInt();
+    score = (score + food.growthValue).toInt();
     game.scoreNotifier.value = score;
     game.lengthNotifier.value = segmentCount;
   }
