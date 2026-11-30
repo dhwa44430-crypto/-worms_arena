@@ -258,14 +258,16 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
     final by = position.y;
 
     // 1. اصطدام رأس البوت بجسم اللاعب
-    final playerSegments = game.worm.currentSegmentPositions;
-    for (int i = 1; i < playerSegments.length; i++) {
-      final seg = playerSegments[i];
-      final dx = bx - seg.x;
-      final dy = by - seg.y;
-      if (dx * dx + dy * dy < minDistSq) {
-        dieAndDropFood();
-        return;
+    if (!game.worm.isDead) {
+      final playerSegments = game.worm.currentSegmentPositions;
+      for (int i = 1; i < playerSegments.length; i++) {
+        final seg = playerSegments[i];
+        final dx = bx - seg.x;
+        final dy = by - seg.y;
+        if (dx * dx + dy * dy < minDistSq) {
+          dieAndDropFood();
+          return;
+        }
       }
     }
 
