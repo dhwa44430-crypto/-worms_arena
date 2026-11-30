@@ -191,7 +191,7 @@ class _StatBadge extends StatelessWidget {
   }
 }
 
-class WormsArenaGame extends FlameGame with PanDetector, DoubleTapCallbacks {
+class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
   static const double arenaRadius = 4000;
   static const double zoneEdgeInset = 90;
   static const double normalSpeed = 195;
@@ -260,8 +260,8 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapCallbacks {
   }
 
   @override
-  void onDoubleTap(DoubleTapDownEvent event) {
-    _updateTargetFromScreen(event.canvasPosition);
+  void onDoubleTapDown(TapDownInfo info) {
+    _updateTargetFromScreen(info.eventPosition.global);
     setBoosting(true);
   }
 
