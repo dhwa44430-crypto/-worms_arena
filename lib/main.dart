@@ -194,7 +194,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox.height: 14),
                       ValueListenableBuilder<int>(
                         valueListenable: _game.scoreNotifier,
                         builder: (_, score, __) => Text(
@@ -324,6 +324,7 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
     worm = WormPlayer(startPosition: Vector2.zero());
     world.add(worm);
     camera.follow(worm.head);
+    camera.viewfinder.zoom = 1.0;
 
     scoreNotifier.value = 0;
     lengthNotifier.value = worm.segmentCount;
@@ -335,8 +336,13 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
   @override
   void update(double dt) {
     super.update(dt);
-    final halfW = size.x / 2;
-    final halfH = size.y / 2;
+    final targetZoom = worm._targetCameraZoom;
+    camera.viewfinder.zoom +=
+        (targetZoom - camera.viewfinder.zoom) * min(1.0, dt * 4.0);
+
+    final zoom = camera.viewfinder.zoom;
+    final halfW = (size.x / 2) / zoom;
+    final halfH = (size.y / 2) / zoom;
     final maxCamX = max(0.0, arenaRadius - halfW);
     final maxCamY = max(0.0, arenaRadius - halfH);
     camera.viewfinder.position = Vector2(
@@ -378,6 +384,7 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
       bot.removeFromParent();
     }
     worm.reset(Vector2.zero());
+    camera.viewfinder.zoom = 1.0;
     foodSpawner.spawnFoodAroundWorm(worm.head.position);
     scoreNotifier.value = 0;
     lengthNotifier.value = worm.segmentCount;
@@ -514,6 +521,18 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
+
+  double get _targetCameraZoom {
+    if (_foodsEaten < 100) {
+      return 1.0;
+    } else if (_foodsEaten < 3000) {
+      final t = (_foodsEaten - 100) / 2900.0;
+      return 1.0 - t * (1.0 - 0.82);
+    } else {
+      final t = ((_foodsEaten - 3000) / 3000.0).clamp(0.0, 1.0);
+      return 0.82 - t * (0.82 - 0.65);
+    }
+  }
 
   int _computeSegmentCountFromScore(int currentScore) {
     final extraSegments = max(0, currentScore) ~/ _scorePerSegment;
