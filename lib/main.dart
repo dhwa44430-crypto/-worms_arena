@@ -366,7 +366,7 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
       isBoosting = false;
       return;
     }
-    isBoosting = active && !worm.isDead && (worm.segmentCount > 10 || worm.score > 0);
+    isBoosting = active && !worm.isDead && worm.segmentCount > 10;
   }
 
   void restartGame() {
@@ -611,7 +611,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       angle = _normalizeAngle(angle);
     }
 
-    final activeBoost = game.isBoosting && (segmentCount > 10 || score > 0);
+    final activeBoost = game.isBoosting && segmentCount > 10;
     if (!activeBoost) {
       game.isBoosting = false;
     }
@@ -628,13 +628,12 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       _boostDrainTimer += dt;
       if (_boostDrainTimer >= 0.35) {
         _boostDrainTimer = 0;
+        final prevSegments = segmentCount;
         segmentCount = max(10, segmentCount - 1);
+        final lostSegments = prevSegments - segmentCount;
         final foodDrain = max(1, (_foodsEaten * 0.05).round());
         _foodsEaten = max(0, _foodsEaten - foodDrain);
-        final scoreDrain = segmentCount <= 10
-            ? score
-            : max(1, (score * 0.05).round());
-        score = max(0, score - scoreDrain);
+        score = max(0, score - lostSegments);
         game.scoreNotifier.value = score;
         game.lengthNotifier.value = segmentCount;
       }
