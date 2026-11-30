@@ -237,7 +237,7 @@ class FoodSpawner extends Component with HasGameReference<WormsArenaGame> {
         _pendingRespawns.removeAt(i);
         _addFoodItem(
           FoodItem(
-            position: _emptyOrSparseArenaPoint(),
+            position: _screenEdgeOrSparsePoint(),
             growthValue: item.growthValue,
             color: item.color,
             radius: item.radius,
@@ -248,6 +248,10 @@ class FoodSpawner extends Component with HasGameReference<WormsArenaGame> {
         );
       }
     }
+
+    final zoom = game.camera.viewfinder.zoom;
+    final pulseRangeX = max(900.0, (game.size.x * 0.75) / zoom);
+    final pulseRangeY = max(650.0, (game.size.y * 0.75) / zoom);
 
     for (int i = _allFoods.length - 1; i >= 0; i--) {
       final food = _allFoods[i];
@@ -262,7 +266,7 @@ class FoodSpawner extends Component with HasGameReference<WormsArenaGame> {
         unregisterFoodFromGrid(food, food.gridKey);
         if (food.respawnOnEat) {
           scheduleRespawn(
-            position: _emptyOrSparseArenaPoint(),
+            position: _screenEdgeOrSparsePoint(),
             growthValue: food.growthValue,
             color: food.color,
             radius: food.radius,
@@ -283,7 +287,7 @@ class FoodSpawner extends Component with HasGameReference<WormsArenaGame> {
 
       final dx = food.position.x - game.worm.head.position.x;
       final dy = food.position.y - game.worm.head.position.y;
-      if (dx.abs() <= 900 && dy.abs() <= 650) {
+      if (dx.abs() <= pulseRangeX && dy.abs() <= pulseRangeY) {
         food.pulsePhase += dt * 5;
       }
     }
@@ -297,7 +301,7 @@ class FoodSpawner extends Component with HasGameReference<WormsArenaGame> {
       final missing = min(500, desiredExtra - _activeFoodCount);
       for (int i = 0; i < missing; i++) {
         spawnOneFood(
-          exactPosition: _emptyOrSparseArenaPoint(),
+          exactPosition: _screenEdgeOrSparsePoint(),
           respawnOnEat: true,
         );
       }
@@ -308,8 +312,9 @@ class FoodSpawner extends Component with HasGameReference<WormsArenaGame> {
   void render(Canvas canvas) {
     super.render(canvas);
     final viewCenter = game.camera.viewfinder.position;
-    final halfW = game.size.x * 0.65;
-    final halfH = game.size.y * 0.65;
+    final zoom = game.camera.viewfinder.zoom;
+    final halfW = (game.size.x * 0.75) / zoom;
+    final halfH = (game.size.y * 0.75) / zoom;
 
     final minCx = _cellCoord(viewCenter.x - halfW);
     final maxCx = _cellCoord(viewCenter.x + halfW);
@@ -412,6 +417,50 @@ class FoodSpawner extends Component with HasGameReference<WormsArenaGame> {
         remainingLifeSeconds: respawnOnEat ? null : 25.0,
       ),
     );
+  }
+
+  Vector2 _screenEdgeOrSparsePoint() {
+    if (game.size.x > 0 && game.size.y > 0) {
+      final limit = WormsArenaGame.arenaRadius - WormsArenaGame.zoneEdgeInset - 60;
+      final viewCenter = game.camera.viewfinder.position;
+      final zoom = game.camera.viewfinder.zoom;
+      final halfW = ((game.size.x / 2) / zoom) + 180.0;
+      final halfH = ((game.size.y / 2) / zoom) + 180.0;
+
+      Vector2? bestEdgeCandidate;
+      int lowestCount = 1 << 30;
+      for (int i = 0; i < 4; i++) {
+        final side = _random.nextInt(4);
+        double x;
+        double y;
+        if (side == 0) {
+          x = viewCenter.x - halfW + _random.nextDouble() * (halfW * 2);
+          y = viewCenter.y - halfH + _random.nextDouble() * 140.0;
+        } else if (side == 1) {
+          x = viewCenter.x - halfW + _random.nextDouble() * (halfW * 2);
+          y = viewCenter.y + halfH - _random.nextDouble() * 140.0;
+        } else if (side == 2) {
+          x = viewCenter.x - halfW + _random.nextDouble() * 140.0;
+          y = viewCenter.y - halfH + _random.nextDouble() * (halfH * 2);
+        } else {
+          x = viewCenter.x + halfW - _random.nextDouble() * 140.0;
+          y = viewCenter.y - halfH + _random.nextDouble() * (halfH * 2);
+        }
+        final candidate = Vector2(x.clamp(-limit, limit), y.clamp(-limit, limit));
+        final count = _gridBuckets[_keyForPosition(candidate)]?.length ?? 0;
+        if (count == 0) {
+          return candidate;
+        }
+        if (count < lowestCount) {
+          lowestCount = count;
+          bestEdgeCandidate = candidate;
+        }
+      }
+      if (bestEdgeCandidate != null) {
+        return bestEdgeCandidate;
+      }
+    }
+    return _emptyOrSparseArenaPoint();
   }
 
   Vector2 _emptyOrSparseArenaPoint() {
