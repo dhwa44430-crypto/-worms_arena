@@ -512,7 +512,8 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   }
 
   int _computeSegmentCountFromScore(int currentScore) {
-    final extraSegments = max(0, currentScore) ~/ _scorePerSegment;
+    final cappedScore = min(max(0, currentScore), 3000);
+    final extraSegments = cappedScore ~/ _scorePerSegment;
     return min(maxSegmentCount, baseSegmentCount + extraSegments);
   }
 
