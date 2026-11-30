@@ -51,9 +51,12 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
     } else if (_foodsEaten <= 500) {
       final t = (_foodsEaten - 150) / 350.0;
       return 12.0 + t * (18.0 - 12.0);
-    } else {
-      final t = ((_foodsEaten - 500) / 700.0).clamp(0.0, 1.0);
+    } else if (_foodsEaten <= 3000) {
+      final t = ((_foodsEaten - 500) / 2500.0).clamp(0.0, 1.0);
       return 18.0 + t * (28.0 - 18.0);
+    } else {
+      final t = ((_foodsEaten - 3000) / 2000.0).clamp(0.0, 1.0);
+      return 28.0 + t * (55.0 - 28.0);
     }
   }
 
@@ -67,7 +70,7 @@ class BotWorm extends PositionComponent with HasGameReference<WormsArenaGame> {
     }
     food.removeFromParent();
     _foodsEaten += 1;
-    if (_score < 5000 && segmentCount < maxSegmentCount) {
+    if (_score < 3000 && segmentCount < maxSegmentCount) {
       _growthCarry += food.growthValue * _growthScale;
       final gainedSegments = _growthCarry.floor();
       if (gainedSegments > 0) {
