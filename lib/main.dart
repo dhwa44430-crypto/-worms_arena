@@ -194,7 +194,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox.height: 14),
+                      const SizedBox(height: 14),
                       ValueListenableBuilder<int>(
                         valueListenable: _game.scoreNotifier,
                         builder: (_, score, __) => Text(
