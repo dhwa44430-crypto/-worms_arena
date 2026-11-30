@@ -292,18 +292,16 @@ class _StatBadge extends StatelessWidget {
   }
 }
 
-class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
+class WormsArenaGame extends FlameGame with PanDetector {
   static const double arenaRadius = 4000;
   static const double zoneEdgeInset = 90;
   static const double normalSpeed = 195;
-  static const double boostSpeed = 320;
   static const double baseSegmentSpacing = 12;
 
   late final WormPlayer worm;
   late final FoodSpawner foodSpawner;
   late final BotSpawner botSpawner;
   Vector2? targetDirection;
-  bool isBoosting = false;
 
   final ValueNotifier<int> scoreNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> lengthNotifier = ValueNotifier<int>(5);
@@ -353,7 +351,6 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
 
   void pauseGame() {
     if (gameOverNotifier.value || pausedNotifier.value) return;
-    isBoosting = false;
     targetDirection = null;
     paused = true;
     pausedNotifier.value = true;
@@ -361,22 +358,12 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
 
   void resumeGame() {
     if (!pausedNotifier.value) return;
-    isBoosting = false;
     targetDirection = null;
     paused = false;
     pausedNotifier.value = false;
   }
 
-  void setBoosting(bool active) {
-    if (pausedNotifier.value) {
-      isBoosting = false;
-      return;
-    }
-    isBoosting = active && !worm.isDead && worm.segmentCount > 10;
-  }
-
   void restartGame() {
-    isBoosting = false;
     targetDirection = null;
     paused = false;
     pausedNotifier.value = false;
@@ -394,13 +381,6 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
   }
 
   @override
-  void onDoubleTapDown(TapDownInfo info) {
-    if (pausedNotifier.value) return;
-    _updateTargetFromScreen(info.eventPosition.global);
-    setBoosting(true);
-  }
-
-  @override
   void onPanStart(DragStartInfo info) {
     if (pausedNotifier.value) return;
     _updateTargetFromScreen(info.eventPosition.global);
@@ -415,13 +395,11 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
   @override
   void onPanEnd(DragEndInfo info) {
     targetDirection = null;
-    setBoosting(false);
   }
 
   @override
   void onPanCancel() {
     targetDirection = null;
-    setBoosting(false);
   }
 
   void _updateTargetFromScreen(Vector2 screenPos) {
@@ -502,7 +480,6 @@ class WormHeadAnchor extends PositionComponent {
 class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
   static const int baseSegmentCount = 5;
-  static const int boostMinSegmentCount = 10;
   static const int _scorePerSegment = 2;
 
   final WormHeadAnchor head;
@@ -511,7 +488,6 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   int score = 0;
   bool isDead = false;
   int _foodsEaten = 0;
-  double _boostDrainTimer = 0;
   double _magnetTimer = 0;
   double _foodBoostTimer = 0;
   double _magnetWaveTime = 0;
@@ -587,7 +563,6 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     _syncSegmentCountWithScore();
     isDead = false;
     _foodsEaten = 0;
-    _boostDrainTimer = 0;
     _magnetTimer = 0;
     _foodBoostTimer = 0;
     _magnetWaveTime = 0;
@@ -630,39 +605,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       angle = _normalizeAngle(angle);
     }
 
-    final activeBoost = game.isBoosting && segmentCount > boostMinSegmentCount;
-    if (!activeBoost) {
-      game.isBoosting = false;
-    }
-
-    final speed = activeBoost
-        ? WormsArenaGame.boostSpeed
-        : (_foodBoostTimer > 0
-            ? WormsArenaGame.boostSpeed
-            : WormsArenaGame.normalSpeed);
+    final speed = WormsArenaGame.normalSpeed;
     final velocity = Vector2(cos(angle), sin(angle)) * speed;
     head.position += velocity * dt;
-
-    if (activeBoost) {
-      _boostDrainTimer += dt;
-      if (_boostDrainTimer >= 0.35) {
-        _boostDrainTimer = 0;
-        final minAllowedScore = (boostMinSegmentCount - baseSegmentCount) * _scorePerSegment;
-        final prevScore = score;
-        score = max(minAllowedScore, score - _scorePerSegment);
-        final drainedScore = prevScore - score;
-        if (drainedScore > 0) {
-          final foodDrain = max(1, (_foodsEaten * 0.05).round());
-          _foodsEaten = max(0, _foodsEaten - foodDrain);
-        }
-        _syncSegmentCountWithScore();
-        game.scoreNotifier.value = score;
-        game.lengthNotifier.value = segmentCount;
-        if (segmentCount <= boostMinSegmentCount) {
-          game.isBoosting = false;
-        }
-      }
-    }
 
     final limit = WormsArenaGame.arenaRadius - WormsArenaGame.zoneEdgeInset - 12;
     if (head.position.x.abs() >= limit ||
@@ -767,7 +712,6 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   void _die() {
     isDead = true;
-    game.isBoosting = false;
     _lockedMagnetFoods.clear();
     for (int i = 0; i < currentSegmentPositions.length; i += 2) {
       game.foodSpawner.spawnOneFood(
