@@ -499,9 +499,8 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       if (_boostDrainTimer >= 0.35) {
         _boostDrainTimer = 0;
         segmentCount = max(10, segmentCount - 1);
-        if (_foodsEaten > 0) {
-          _foodsEaten -= 1;
-        }
+        final foodDrain = max(1, (_foodsEaten * 0.05).round());
+        _foodsEaten = max(0, _foodsEaten - foodDrain);
         game.lengthNotifier.value = segmentCount;
       }
     }
