@@ -494,9 +494,13 @@ class WormHeadAnchor extends PositionComponent {
 
 class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
+  static const int baseSegmentCount = 5;
+  static const int boostMinSegmentCount = 10;
+  static const int _scorePerSegment = 2;
+
   final WormHeadAnchor head;
   double angle = 0;
-  int segmentCount = 5;
+  int segmentCount = baseSegmentCount;
   int score = 0;
   bool isDead = false;
   int _foodsEaten = 0;
@@ -511,6 +515,15 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
+
+  int _computeSegmentCountFromScore(int currentScore) {
+    final extraSegments = max(0, currentScore) ~/ _scorePerSegment;
+    return min(maxSegmentCount, baseSegmentCount + extraSegments);
+  }
+
+  void _syncSegmentCountWithScore() {
+    segmentCount = _computeSegmentCountFromScore(score);
+  }
 
   double get _currentTurnSpeed {
     final extraSegments = max(0, segmentCount - 5);
@@ -547,15 +560,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     }
     food.removeFromParent();
     _foodsEaten += 1;
-    if (score < 5000 && segmentCount < maxSegmentCount) {
-      _growthCarry += food.growthValue * _growthScale;
-      final gainedSegments = _growthCarry.floor();
-      if (gainedSegments > 0) {
-        _growthCarry -= gainedSegments;
-        segmentCount = min(maxSegmentCount, segmentCount + gainedSegments);
-      }
-    }
-    score = (score + food.growthValue).toInt();
+    final gainedScore = (food.growthValue as num).toInt();
+    score = max(0, score + gainedScore);
+    _syncSegmentCountWithScore();
     game.scoreNotifier.value = score;
     game.lengthNotifier.value = segmentCount;
   }
@@ -563,8 +570,8 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   void reset(Vector2 startPosition) {
     head.position = startPosition.clone();
     angle = 0;
-    segmentCount = 5;
     score = 0;
+    _syncSegmentCountWithScore();
     isDead = false;
     _foodsEaten = 0;
     _boostDrainTimer = 0;
@@ -611,7 +618,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       angle = _normalizeAngle(angle);
     }
 
-    final activeBoost = game.isBoosting && segmentCount > 10;
+    final activeBoost = game.isBoosting && segmentCount > boostMinSegmentCount;
     if (!activeBoost) {
       game.isBoosting = false;
     }
@@ -628,14 +635,20 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       _boostDrainTimer += dt;
       if (_boostDrainTimer >= 0.35) {
         _boostDrainTimer = 0;
-        final prevSegments = segmentCount;
-        segmentCount = max(10, segmentCount - 1);
-        final lostSegments = prevSegments - segmentCount;
-        final foodDrain = max(1, (_foodsEaten * 0.05).round());
-        _foodsEaten = max(0, _foodsEaten - foodDrain);
-        score = max(0, score - lostSegments);
+        final minAllowedScore = (boostMinSegmentCount - baseSegmentCount) * _scorePerSegment;
+        final prevScore = score;
+        score = max(minAllowedScore, score - _scorePerSegment);
+        final drainedScore = prevScore - score;
+        if (drainedScore > 0) {
+          final foodDrain = max(1, (_foodsEaten * 0.05).round());
+          _foodsEaten = max(0, _foodsEaten - foodDrain);
+        }
+        _syncSegmentCountWithScore();
         game.scoreNotifier.value = score;
         game.lengthNotifier.value = segmentCount;
+        if (segmentCount <= boostMinSegmentCount) {
+          game.isBoosting = false;
+        }
       }
     }
 
