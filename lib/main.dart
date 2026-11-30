@@ -338,7 +338,7 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
     super.update(dt);
     final targetZoom = worm._targetCameraZoom;
     camera.viewfinder.zoom +=
-        (targetZoom - camera.viewfinder.zoom) * min(1.0, dt * 4.0);
+        (targetZoom - camera.viewfinder.zoom) * min(1.0, dt * 7.0);
 
     final zoom = camera.viewfinder.zoom;
     final halfW = (size.x / 2) / zoom;
@@ -527,10 +527,10 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       return 1.0;
     } else if (_foodsEaten < 3000) {
       final t = (_foodsEaten - 100) / 2900.0;
-      return 1.0 - t * (1.0 - 0.82);
+      return 0.85 - t * (0.85 - 0.58);
     } else {
       final t = ((_foodsEaten - 3000) / 3000.0).clamp(0.0, 1.0);
-      return 0.82 - t * (0.82 - 0.65);
+      return 0.58 - t * (0.58 - 0.45);
     }
   }
 
