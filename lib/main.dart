@@ -508,7 +508,6 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   double _magnetTimer = 0;
   double _foodBoostTimer = 0;
   double _magnetWaveTime = 0;
-  double _growthCarry = 0;
   final Set<dynamic> _lockedMagnetFoods = {};
   final List<Vector2> pathHistory = [];
   List<Vector2> currentSegmentPositions = [];
@@ -528,11 +527,6 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   double get _currentTurnSpeed {
     final extraSegments = max(0, segmentCount - 5);
     return max(14.5, 24.0 - (extraSegments * 0.04));
-  }
-
-  double get _growthScale {
-    final extraSegments = max(0, segmentCount - 5);
-    return max(0.18, 1.0 - (extraSegments * 0.012));
   }
 
   double get _bodyRadius {
@@ -578,7 +572,6 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     _magnetTimer = 0;
     _foodBoostTimer = 0;
     _magnetWaveTime = 0;
-    _growthCarry = 0;
     _lockedMagnetFoods.clear();
     pathHistory.clear();
     for (int i = 0; i < 400; i++) {
