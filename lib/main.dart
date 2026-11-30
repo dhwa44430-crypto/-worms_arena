@@ -61,9 +61,110 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                       color: const Color(0xFFFFBE0B),
                     ),
                   ),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _game.gameOverNotifier,
+                    builder: (_, isGameOver, __) {
+                      if (isGameOver) return const SizedBox.shrink();
+                      return ValueListenableBuilder<bool>(
+                        valueListenable: _game.pausedNotifier,
+                        builder: (_, isPaused, __) => IconButton(
+                          onPressed: isPaused ? _game.resumeGame : _game.pauseGame,
+                          icon: Icon(
+                            isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                            color: Colors.white,
+                            size: 26,
+                          ),
+                          style: IconButton.styleFrom(
+                            backgroundColor: const Color(0xFF1A2234).withValues(alpha: 0.9),
+                            side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
+          ),
+
+          // نافذة الإيقاف المؤقت
+          ValueListenableBuilder<bool>(
+            valueListenable: _game.pausedNotifier,
+            builder: (_, isPaused, __) {
+              if (!isPaused || _game.gameOverNotifier.value) {
+                return const SizedBox.shrink();
+              }
+              return Container(
+                color: Colors.black.withValues(alpha: 0.65),
+                alignment: Alignment.center,
+                child: Container(
+                  width: 300,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A2234),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'اللعبة متوقفة مؤقتاً',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF00BBF9),
+                            foregroundColor: const Color(0xFF0B0F19),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: _game.resumeGame,
+                          child: const Text(
+                            'استئناف',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFFBE0B),
+                            foregroundColor: const Color(0xFF0B0F19),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: _game.restartGame,
+                          child: const Text(
+                            'العب مجدداً',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
 
           // نافذة الخسارة وإعادة اللعب
@@ -207,6 +308,7 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
   final ValueNotifier<int> scoreNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> lengthNotifier = ValueNotifier<int>(5);
   final ValueNotifier<bool> gameOverNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> pausedNotifier = ValueNotifier<bool>(false);
 
   @override
   Future<void> onLoad() async {
@@ -226,6 +328,8 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
     scoreNotifier.value = 0;
     lengthNotifier.value = worm.segmentCount;
     gameOverNotifier.value = false;
+    pausedNotifier.value = false;
+    paused = false;
   }
 
   @override
@@ -241,12 +345,35 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
     );
   }
 
+  void pauseGame() {
+    if (gameOverNotifier.value || pausedNotifier.value) return;
+    isBoosting = false;
+    targetDirection = null;
+    paused = true;
+    pausedNotifier.value = true;
+  }
+
+  void resumeGame() {
+    if (!pausedNotifier.value) return;
+    isBoosting = false;
+    targetDirection = null;
+    paused = false;
+    pausedNotifier.value = false;
+  }
+
   void setBoosting(bool active) {
+    if (pausedNotifier.value) {
+      isBoosting = false;
+      return;
+    }
     isBoosting = active && !worm.isDead && worm.segmentCount > 10;
   }
 
   void restartGame() {
     isBoosting = false;
+    targetDirection = null;
+    paused = false;
+    pausedNotifier.value = false;
     for (final bot in world.children.whereType<BotWorm>().toList()) {
       bot.removeFromParent();
     }
@@ -261,17 +388,20 @@ class WormsArenaGame extends FlameGame with PanDetector, DoubleTapDetector {
 
   @override
   void onDoubleTapDown(TapDownInfo info) {
+    if (pausedNotifier.value) return;
     _updateTargetFromScreen(info.eventPosition.global);
     setBoosting(true);
   }
 
   @override
   void onPanStart(DragStartInfo info) {
+    if (pausedNotifier.value) return;
     _updateTargetFromScreen(info.eventPosition.global);
   }
 
   @override
   void onPanUpdate(DragUpdateInfo info) {
+    if (pausedNotifier.value) return;
     _updateTargetFromScreen(info.eventPosition.global);
   }
 
