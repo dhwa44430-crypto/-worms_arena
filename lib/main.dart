@@ -191,7 +191,7 @@ class _StatBadge extends StatelessWidget {
   }
 }
 
-class WormsArenaGame extends FlameGame with PanDetector {
+class WormsArenaGame extends FlameGame with PanDetector, DoubleTapCallbacks {
   static const double arenaRadius = 4000;
   static const double zoneEdgeInset = 90;
   static const double normalSpeed = 195;
@@ -260,6 +260,12 @@ class WormsArenaGame extends FlameGame with PanDetector {
   }
 
   @override
+  void onDoubleTap(DoubleTapDownEvent event) {
+    _updateTargetFromScreen(event.canvasPosition);
+    setBoosting(true);
+  }
+
+  @override
   void onPanStart(DragStartInfo info) {
     _updateTargetFromScreen(info.eventPosition.global);
   }
@@ -272,11 +278,13 @@ class WormsArenaGame extends FlameGame with PanDetector {
   @override
   void onPanEnd(DragEndInfo info) {
     targetDirection = null;
+    setBoosting(false);
   }
 
   @override
   void onPanCancel() {
     targetDirection = null;
+    setBoosting(false);
   }
 
   void _updateTargetFromScreen(Vector2 screenPos) {
@@ -491,6 +499,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       if (_boostDrainTimer >= 0.35) {
         _boostDrainTimer = 0;
         segmentCount = max(10, segmentCount - 1);
+        if (_foodsEaten > 0) {
+          _foodsEaten -= 1;
+        }
         game.lengthNotifier.value = segmentCount;
       }
     }
