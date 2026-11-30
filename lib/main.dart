@@ -296,6 +296,7 @@ class WormsArenaGame extends FlameGame with PanDetector {
   static const double arenaRadius = 4000;
   static const double zoneEdgeInset = 90;
   static const double normalSpeed = 195;
+  static const double boostSpeed = 320;
   static const double baseSegmentSpacing = 12;
 
   late final WormPlayer worm;
@@ -605,7 +606,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       angle = _normalizeAngle(angle);
     }
 
-    final speed = WormsArenaGame.normalSpeed;
+    final speed = _foodBoostTimer > 0
+        ? WormsArenaGame.boostSpeed
+        : WormsArenaGame.normalSpeed;
     final velocity = Vector2(cos(angle), sin(angle)) * speed;
     head.position += velocity * dt;
 
