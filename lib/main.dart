@@ -811,7 +811,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       final paint = Paint()
         ..color = isHead
             ? const Color(0xFF00F5D4)
-            : (i % 2 == 0 ? const Color(0xFF00BBF9) : const Color(0xFF3A86FF));
+            : const Color(0xFF00BBF9);
 
       canvas.drawCircle(Offset(pos.x, pos.y), segRadius, paint);
 
