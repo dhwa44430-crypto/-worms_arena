@@ -313,19 +313,22 @@ class WormsArenaGame extends FlameGame with PanDetector {
   final ValueNotifier<bool> gameOverNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<bool> pausedNotifier = ValueNotifier<bool>(false);
 
+  Future<ui.Image?> _loadAssetImage(String path) async {
+    try {
+      final data = await rootBundle.load(path);
+      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+      final frame = await codec.getNextFrame();
+      return frame.image;
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    try {
-      lionHeadImage = await images.load('skins/lion_head.png');
-    } catch (_) {
-      lionHeadImage = null;
-    }
-    try {
-      lionBodyImage = await images.load('skins/lion_body.png');
-    } catch (_) {
-      lionBodyImage = null;
-    }
+    lionHeadImage = await _loadAssetImage('assets/Images/skins/lion_head.png');
+    lionBodyImage = await _loadAssetImage('assets/Images/skins/lion_body.png');
 
     world.add(ArenaBackground(radius: arenaRadius));
 
