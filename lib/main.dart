@@ -483,7 +483,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
+  static const String _headEmoji = '🦁';
   static const Color _lionBodyColor = Color(0xFFF59E0B);
+  static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
 
   final WormHeadAnchor head;
   double angle = 0;
@@ -500,6 +502,23 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
+
+  ui.Paragraph _getHeadParagraph(double headRadius) {
+    final fontSize = headRadius * 1.9;
+    final cacheKey = Object.hash(_headEmoji, fontSize.round());
+    return _emojiParagraphCache.putIfAbsent(cacheKey, () {
+      final builder = ui.ParagraphBuilder(
+        ui.ParagraphStyle(
+          textAlign: TextAlign.center,
+          fontSize: fontSize,
+        ),
+      )
+        ..pushStyle(ui.TextStyle(fontSize: fontSize))
+        ..addText(_headEmoji);
+      return builder.build()
+        ..layout(ui.ParagraphConstraints(width: headRadius * 2.6));
+    });
+  }
 
   double get _targetCameraZoom {
     if (_foodsEaten < 100) {
@@ -800,12 +819,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   void _drawLionHead(Canvas canvas, Vector2 headPos, double headRadius) {
     canvas.save();
     canvas.translate(headPos.x, headPos.y);
-    // في هذا النظام +X يمثل اتجاه الحركة للأمام، لذا نلف +pi/2 لكي تشير +Y (الأمام في الوجه) نحو +X
     canvas.rotate(angle + pi / 2);
 
-    // لبدة الأسد الكثيفة الخلفية (تتجه للخلف في اتجاه -Y)
-    final maneDarkPaint = Paint()..color = const Color(0xFF78350F);
-    final maneMidPaint = Paint()..color = const Color(0xFFB45309);
+    // لبدة الأسد الخلفية (تتجه للخلف في اتجاه -Y)
     final maneOutlinePaint = Paint()
       ..color = const Color(0xFF451A03)
       ..style = PaintingStyle.stroke
@@ -816,9 +832,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     final outerManePath = Path();
     for (int i = 0; i < tufts * 2; i++) {
       final t = (i / (tufts * 2)) * 2 * pi;
-      final r = headRadius * (i.isEven ? 1.46 : 1.18);
+      final r = headRadius * (i.isEven ? 1.48 : 1.2);
       final x = sin(t) * r;
-      final y = cos(t) * r - headRadius * 0.14;
+      final y = cos(t) * r - headRadius * 0.16;
       if (i == 0) {
         outerManePath.moveTo(x, y);
       } else {
@@ -826,18 +842,16 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       }
     }
     outerManePath.close();
-    canvas.drawPath(outerManePath, maneDarkPaint);
+    canvas.drawPath(outerManePath, Paint()..color = const Color(0xFF78350F));
     canvas.drawPath(outerManePath, maneOutlinePaint);
 
     canvas.drawCircle(
-      Offset(0, -headRadius * 0.14),
-      headRadius * 1.15,
-      maneMidPaint,
+      Offset(0, -headRadius * 0.16),
+      headRadius * 1.16,
+      Paint()..color = const Color(0xFFB45309),
     );
 
-    // الأذنان المستديرتان على الجانبين
-    final earOuterPaint = Paint()..color = const Color(0xFFD97706);
-    final earInnerPaint = Paint()..color = const Color(0xFF92400E);
+    // أذنا الأسد المستديرتان على الجانبين
     final earBorderPaint = Paint()
       ..color = const Color(0xFF451A03)
       ..style = PaintingStyle.stroke
@@ -845,9 +859,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
     for (final side in [-1.0, 1.0]) {
       final earCenter = Offset(side * headRadius * 0.78, headRadius * 0.22);
-      canvas.drawCircle(earCenter, headRadius * 0.34, earOuterPaint);
+      canvas.drawCircle(earCenter, headRadius * 0.34, Paint()..color = const Color(0xFFD97706));
       canvas.drawCircle(earCenter, headRadius * 0.34, earBorderPaint);
-      canvas.drawCircle(earCenter, headRadius * 0.17, earInnerPaint);
+      canvas.drawCircle(earCenter, headRadius * 0.17, Paint()..color = const Color(0xFF92400E));
     }
 
     // الوجه الذهبي الموجه للأمام (+Y)
@@ -873,7 +887,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     );
     canvas.drawOval(muzzleRect, Paint()..color = const Color(0xFFFEF3C7));
 
-    // الأنف المثلث المقلوب المتجه للأمام (+Y)
+    // الأنف الموجه للأمام (+Y)
     final nosePath = Path()
       ..moveTo(-headRadius * 0.24, headRadius * 0.42)
       ..quadraticCurveTo(0, headRadius * 0.38, headRadius * 0.24, headRadius * 0.42)
