@@ -503,23 +503,6 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
 
-  ui.Paragraph _getHeadParagraph(double headRadius) {
-    final fontSize = headRadius * 1.9;
-    final cacheKey = Object.hash(_headEmoji, fontSize.round());
-    return _emojiParagraphCache.putIfAbsent(cacheKey, () {
-      final builder = ui.ParagraphBuilder(
-        ui.ParagraphStyle(
-          textAlign: TextAlign.center,
-          fontSize: fontSize,
-        ),
-      )
-        ..pushStyle(ui.TextStyle(fontSize: fontSize))
-        ..addText(_headEmoji);
-      return builder.build()
-        ..layout(ui.ParagraphConstraints(width: headRadius * 2.6));
-    });
-  }
-
   double get _targetCameraZoom {
     if (_foodsEaten < 100) {
       return 1.0;
