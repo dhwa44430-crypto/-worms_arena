@@ -867,6 +867,160 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     }
   }
 
+  void _drawDrawnLionBody(Canvas canvas, List<Vector2> segmentPositions, double radius) {
+    if (segmentPositions.length <= 1) return;
+
+    final bodyPath = Path()
+      ..moveTo(segmentPositions[1].x, segmentPositions[1].y);
+    for (int i = 2; i < segmentPositions.length; i++) {
+      bodyPath.lineTo(segmentPositions[i].x, segmentPositions[i].y);
+    }
+
+    final outerStrokePaint = Paint()
+      ..color = const Color(0xFFB45309)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = radius * 2 + 2.0
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(bodyPath, outerStrokePaint);
+
+    final mainBodyPaint = Paint()
+      ..color = _lionBodyColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = radius * 2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(bodyPath, mainBodyPaint);
+
+    final highlightPaint = Paint()
+      ..color = const Color(0xFFFDE68A).withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(2.0, radius * 0.55)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(bodyPath, highlightPaint);
+
+    final ringPaint = Paint()
+      ..color = const Color(0xFFD97706).withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1.2, radius * 0.16);
+
+    for (int i = 1; i < segmentPositions.length; i += 2) {
+      final p = segmentPositions[i];
+      canvas.drawCircle(Offset(p.x, p.y), radius * 0.88, ringPaint);
+    }
+  }
+
+  void _drawDrawnLionHead(Canvas canvas, Vector2 headPos, double headRadius) {
+    canvas.save();
+    canvas.translate(headPos.x, headPos.y);
+    // في هذا النظام +X يمثل اتجاه الحركة للأمام، لذا نلف +pi/2 لكي تشير +Y (الأمام في الوجه) نحو +X
+    canvas.rotate(angle + pi / 2);
+
+    // لبدة الأسد الخلفية (تتشكل للخلف في اتجاه -Y)
+    final manePaint = Paint()
+      ..color = const Color(0xFF92400E)
+      ..style = PaintingStyle.fill;
+    final maneBorderPaint = Paint()
+      ..color = const Color(0xFF451A03)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1.5, headRadius * 0.12);
+
+    const manePoints = 14;
+    final manePath = Path();
+    for (int i = 0; i < manePoints * 2; i++) {
+      final t = (i / (manePoints * 2)) * 2 * pi;
+      final isSpike = i.isEven;
+      final rx = headRadius * (isSpike ? 1.38 : 1.16);
+      final ry = headRadius * (isSpike ? 1.38 : 1.16);
+      final x = sin(t) * rx;
+      final y = cos(t) * ry - headRadius * 0.08;
+      if (i == 0) {
+        manePath.moveTo(x, y);
+      } else {
+        manePath.lineTo(x, y);
+      }
+    }
+    manePath.close();
+    canvas.drawPath(manePath, manePaint);
+    canvas.drawPath(manePath, maneBorderPaint);
+
+    // أذنا الأسد
+    final earPaint = Paint()..color = const Color(0xFFF59E0B);
+    final innerEarPaint = Paint()..color = const Color(0xFFB45309);
+    for (final side in [-1.0, 1.0]) {
+      final earCenter = Offset(side * headRadius * 0.72, headRadius * 0.25);
+      canvas.drawCircle(earCenter, headRadius * 0.34, earPaint);
+      canvas.drawCircle(earCenter, headRadius * 0.18, innerEarPaint);
+    }
+
+    // رأس الأسد الموجه للأمام (+Y)
+    final faceRect = Rect.fromCenter(
+      center: Offset(0, headRadius * 0.1),
+      width: headRadius * 1.85,
+      height: headRadius * 1.95,
+    );
+    final facePaint = Paint()..color = const Color(0xFFFBBF24);
+    canvas.drawOval(faceRect, facePaint);
+
+    // الكمامة الأمامية
+    final muzzleRect = Rect.fromCenter(
+      center: Offset(0, headRadius * 0.56),
+      width: headRadius * 1.02,
+      height: headRadius * 0.78,
+    );
+    canvas.drawOval(
+      muzzleRect,
+      Paint()..color = const Color(0xFFFEF3C7),
+    );
+
+    // الأنف للأمام (+Y)
+    final nosePath = Path()
+      ..moveTo(-headRadius * 0.22, headRadius * 0.42)
+      ..lineTo(headRadius * 0.22, headRadius * 0.42)
+      ..lineTo(0, headRadius * 0.68)
+      ..close();
+    canvas.drawPath(nosePath, Paint()..color = const Color(0xFF451A03));
+
+    // خط الفم السفلي
+    final mouthPaint = Paint()
+      ..color = const Color(0xFF451A03)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1.3, headRadius * 0.09)
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(
+      Offset(0, headRadius * 0.68),
+      Offset(0, headRadius * 0.84),
+      mouthPaint,
+    );
+
+    // العيون والحواجب المتجهة للأمام
+    final eyePaint = Paint()..color = const Color(0xFF111827);
+    final browPaint = Paint()
+      ..color = const Color(0xFF78350F)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = max(1.6, headRadius * 0.12)
+      ..strokeCap = StrokeCap.round;
+
+    for (final side in [-1.0, 1.0]) {
+      final ex = side * headRadius * 0.38;
+      final ey = headRadius * 0.12;
+      canvas.drawCircle(Offset(ex, ey), headRadius * 0.16, eyePaint);
+      canvas.drawCircle(
+        Offset(ex - side * headRadius * 0.04, ey - headRadius * 0.04),
+        headRadius * 0.055,
+        Paint()..color = Colors.white,
+      );
+      canvas.drawLine(
+        Offset(ex - side * headRadius * 0.16, ey - headRadius * 0.24),
+        Offset(ex + side * headRadius * 0.16, ey - headRadius * 0.18),
+        browPaint,
+      );
+    }
+
+    canvas.restore();
+  }
+
   @override
   void render(Canvas canvas) {
     if (isDead) return;
@@ -874,101 +1028,13 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     final segmentPositions = currentSegmentPositions;
     final radius = _bodyRadius;
     final headRadius = _headRadius;
-    final bodyImg = game.lionBodyImage;
-    final headImg = game.lionHeadImage;
 
     if (segmentPositions.length > 1) {
-      if (bodyImg != null) {
-        final bodyDiameter = radius * 2;
-        final srcRect = Rect.fromLTWH(
-          0,
-          0,
-          bodyImg.width.toDouble(),
-          bodyImg.height.toDouble(),
-        );
-        final bodyPaint = Paint()
-          ..filterQuality = FilterQuality.high
-          ..isAntiAlias = true;
-
-        for (int i = segmentPositions.length - 1; i >= 1; i--) {
-          final curr = segmentPositions[i];
-          final prev = i > 1 ? segmentPositions[i - 1] : head.position;
-          final dx = prev.x - curr.x;
-          final dy = prev.y - curr.y;
-          final dist = sqrt(dx * dx + dy * dy);
-          final segAngle = dist > 0.0001
-              ? atan2(dy, dx)
-              : (i < pathHistory.length - 1
-                  ? atan2(
-                      pathHistory[i].y - pathHistory[i + 1].y,
-                      pathHistory[i].x - pathHistory[i + 1].x,
-                    )
-                  : angle);
-          final segLen = max(dist, WormsArenaGame.baseSegmentSpacing) * 1.35;
-
-          canvas.save();
-          canvas.translate(curr.x, curr.y);
-          canvas.rotate(segAngle + pi / 2);
-          final dstRect = Rect.fromLTWH(
-            -bodyDiameter / 2,
-            -segLen / 2,
-            bodyDiameter,
-            segLen,
-          );
-          canvas.drawImageRect(bodyImg, srcRect, dstRect, bodyPaint);
-          canvas.restore();
-        }
-      } else {
-        final bodyPath = Path()
-          ..moveTo(segmentPositions[1].x, segmentPositions[1].y);
-        for (int i = 2; i < segmentPositions.length; i++) {
-          bodyPath.lineTo(segmentPositions[i].x, segmentPositions[i].y);
-        }
-        final bodyPaint = Paint()
-          ..color = _lionBodyColor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = radius * 2
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round;
-        canvas.drawPath(bodyPath, bodyPaint);
-      }
+      _drawDrawnLionBody(canvas, segmentPositions, radius);
     }
 
     if (segmentPositions.isNotEmpty) {
-      final headPos = segmentPositions[0];
-      if (headImg != null) {
-        final headSize = headRadius * 2.2;
-        final srcRect = Rect.fromLTWH(
-          0,
-          0,
-          headImg.width.toDouble(),
-          headImg.height.toDouble(),
-        );
-        final dstRect = Rect.fromCenter(
-          center: Offset.zero,
-          width: headSize,
-          height: headSize,
-        );
-        final headPaint = Paint()
-          ..filterQuality = FilterQuality.high
-          ..isAntiAlias = true;
-
-        canvas.save();
-        canvas.translate(headPos.x, headPos.y);
-        canvas.rotate(angle);
-        canvas.drawImageRect(headImg, srcRect, dstRect, headPaint);
-        canvas.restore();
-      } else {
-        final paragraph = _getHeadParagraph(headRadius);
-        canvas.save();
-        canvas.translate(headPos.x, headPos.y);
-        canvas.rotate(angle + pi / 2);
-        canvas.drawParagraph(
-          paragraph,
-          Offset(-paragraph.width / 2, -paragraph.height / 2),
-        );
-        canvas.restore();
-      }
+      _drawDrawnLionHead(canvas, segmentPositions[0], headRadius);
     }
   }
 
