@@ -300,6 +300,9 @@ class WormsArenaGame extends FlameGame with PanDetector {
   static const double boostSpeed = 320;
   static const double baseSegmentSpacing = 12;
 
+  ui.Image? lionHeadImage;
+  ui.Image? lionBodyImage;
+
   late final WormPlayer worm;
   late final FoodSpawner foodSpawner;
   late final BotSpawner botSpawner;
@@ -313,6 +316,9 @@ class WormsArenaGame extends FlameGame with PanDetector {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
+    lionHeadImage = await images.load('skins/lion_head.png');
+    lionBodyImage = await images.load('skins/lion_body.png');
+
     world.add(ArenaBackground(radius: arenaRadius));
 
     foodSpawner = FoodSpawner(targetFoodCount: 10000);
@@ -483,9 +489,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
-  static const String _headEmoji = '🦁';
   static const Color _lionBodyColor = Color(0xFFF59E0B);
-  static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
 
   final WormHeadAnchor head;
   double angle = 0;
@@ -502,23 +506,6 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
-
-  ui.Paragraph _getHeadParagraph(double headRadius) {
-    final fontSize = headRadius * 1.9;
-    final cacheKey = Object.hash(_headEmoji, fontSize.round());
-    return _emojiParagraphCache.putIfAbsent(cacheKey, () {
-      final builder = ui.ParagraphBuilder(
-        ui.ParagraphStyle(
-          textAlign: TextAlign.center,
-          fontSize: fontSize,
-        ),
-      )
-        ..pushStyle(ui.TextStyle(fontSize: fontSize))
-        ..addText(_headEmoji);
-      return builder.build()
-        ..layout(ui.ParagraphConstraints(width: headRadius * 2.6));
-    });
-  }
 
   double get _targetCameraZoom {
     if (_foodsEaten < 100) {
@@ -823,33 +810,91 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     final segmentPositions = currentSegmentPositions;
     final radius = _bodyRadius;
     final headRadius = _headRadius;
+    final bodyImg = game.lionBodyImage;
+    final headImg = game.lionHeadImage;
 
     if (segmentPositions.length > 1) {
-      final bodyPath = Path()
-        ..moveTo(segmentPositions[1].x, segmentPositions[1].y);
-      for (int i = 2; i < segmentPositions.length; i++) {
-        bodyPath.lineTo(segmentPositions[i].x, segmentPositions[i].y);
+      if (bodyImg != null) {
+        final bodyDiameter = radius * 2;
+        final srcRect = Rect.fromLTWH(
+          0,
+          0,
+          bodyImg.width.toDouble(),
+          bodyImg.height.toDouble(),
+        );
+        final bodyPaint = Paint()
+          ..filterQuality = FilterQuality.high
+          ..isAntiAlias = true;
+
+        for (int i = segmentPositions.length - 1; i >= 1; i--) {
+          final curr = segmentPositions[i];
+          final prev = i > 1 ? segmentPositions[i - 1] : head.position;
+          final dx = prev.x - curr.x;
+          final dy = prev.y - curr.y;
+          final dist = sqrt(dx * dx + dy * dy);
+          final segAngle = dist > 0.0001
+              ? atan2(dy, dx)
+              : (i < pathHistory.length - 1
+                  ? atan2(
+                      pathHistory[i].y - pathHistory[i + 1].y,
+                      pathHistory[i].x - pathHistory[i + 1].x,
+                    )
+                  : angle);
+          final segLen = max(dist, WormsArenaGame.baseSegmentSpacing);
+
+          canvas.save();
+          canvas.translate(curr.x, curr.y);
+          canvas.rotate(segAngle + pi / 2);
+          final dstRect = Rect.fromLTWH(
+            -bodyDiameter / 2,
+            -segLen / 2,
+            bodyDiameter,
+            segLen,
+          );
+          canvas.drawImageRect(bodyImg, srcRect, dstRect, bodyPaint);
+          canvas.restore();
+        }
+      } else {
+        final bodyPath = Path()
+          ..moveTo(segmentPositions[1].x, segmentPositions[1].y);
+        for (int i = 2; i < segmentPositions.length; i++) {
+          bodyPath.lineTo(segmentPositions[i].x, segmentPositions[i].y);
+        }
+        final bodyPaint = Paint()
+          ..color = _lionBodyColor
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = radius * 2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
+        canvas.drawPath(bodyPath, bodyPaint);
       }
-      final bodyPaint = Paint()
-        ..color = _lionBodyColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = radius * 2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      canvas.drawPath(bodyPath, bodyPaint);
     }
 
     if (segmentPositions.isNotEmpty) {
       final headPos = segmentPositions[0];
-      final paragraph = _getHeadParagraph(headRadius);
-      canvas.save();
-      canvas.translate(headPos.x, headPos.y);
-      canvas.rotate(angle + pi / 2);
-      canvas.drawParagraph(
-        paragraph,
-        Offset(-paragraph.width / 2, -paragraph.height / 2),
-      );
-      canvas.restore();
+      if (headImg != null) {
+        final headSize = headRadius * 2.2;
+        final srcRect = Rect.fromLTWH(
+          0,
+          0,
+          headImg.width.toDouble(),
+          headImg.height.toDouble(),
+        );
+        final dstRect = Rect.fromCenter(
+          center: Offset.zero,
+          width: headSize,
+          height: headSize,
+        );
+        final headPaint = Paint()
+          ..filterQuality = FilterQuality.high
+          ..isAntiAlias = true;
+
+        canvas.save();
+        canvas.translate(headPos.x, headPos.y);
+        canvas.rotate(angle + pi / 2);
+        canvas.drawImageRect(headImg, srcRect, dstRect, headPaint);
+        canvas.restore();
+      }
     }
   }
 
