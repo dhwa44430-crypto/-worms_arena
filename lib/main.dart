@@ -803,23 +803,36 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     final radius = _bodyRadius;
     final headRadius = _headRadius;
 
-    for (int i = segmentPositions.length - 1; i >= 0; i--) {
-      final pos = segmentPositions[i];
-      final isHead = i == 0;
-      final segRadius = isHead ? headRadius : radius;
-
-      final paint = Paint()
-        ..color = isHead
-            ? const Color(0xFF00F5D4)
-            : const Color(0xFF00BBF9);
-
-      canvas.drawCircle(Offset(pos.x, pos.y), segRadius, paint);
-
-      if (isHead) {
-        final eyeOffset = Offset(cos(angle) * (headRadius * 0.38), sin(angle) * (headRadius * 0.38));
-        final eyePaint = Paint()..color = const Color(0xFF0B0F19);
-        canvas.drawCircle(Offset(pos.x, pos.y) + eyeOffset, max(2.0, headRadius * 0.2), eyePaint);
+    if (segmentPositions.length > 1) {
+      final bodyPath = Path()
+        ..moveTo(segmentPositions[1].x, segmentPositions[1].y);
+      for (int i = 2; i < segmentPositions.length; i++) {
+        bodyPath.lineTo(segmentPositions[i].x, segmentPositions[i].y);
       }
+      final bodyPaint = Paint()
+        ..color = const Color(0xFF00BBF9)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = radius * 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      canvas.drawPath(bodyPath, bodyPaint);
+    }
+
+    if (segmentPositions.isNotEmpty) {
+      final headPos = segmentPositions[0];
+      final headPaint = Paint()..color = const Color(0xFF00F5D4);
+      canvas.drawCircle(Offset(headPos.x, headPos.y), headRadius, headPaint);
+
+      final eyeOffset = Offset(
+        cos(angle) * (headRadius * 0.38),
+        sin(angle) * (headRadius * 0.38),
+      );
+      final eyePaint = Paint()..color = const Color(0xFF0B0F19);
+      canvas.drawCircle(
+        Offset(headPos.x, headPos.y) + eyeOffset,
+        max(2.0, headRadius * 0.2),
+        eyePaint,
+      );
     }
   }
 
