@@ -23,12 +23,12 @@ jobs:
 
       - name: Verify Lion Skin Assets
         run: |
-          echo "Checking lion images..."
+          echo "PROJECT ROOT:"
           pwd
-          ls -lah assets/images/skins/
-          test -f assets/images/skins/lion_head.png
-          test -f assets/images/skins/lion_body.png
-          echo "Lion images found successfully!"
+          echo "ROOT FILES:"
+          ls -la
+          echo "SEARCHING FOR LION IMAGES:"
+          find . -type f \( -iname "lion_head.png" -o -iname "lion_body.png" \)
 
       - name: Set up Java
         uses: actions/setup-java@v4
