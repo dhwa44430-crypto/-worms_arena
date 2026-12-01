@@ -51,60 +51,34 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      ValueListenableBuilder<int>(
-                        valueListenable: _game.scoreNotifier,
-                        builder: (_, score, __) => _StatBadge(
-                          label: 'النقاط',
-                          value: '$score',
-                          color: const Color(0xFFFFBE0B),
-                        ),
-                      ),
-                      ValueListenableBuilder<bool>(
-                        valueListenable: _game.gameOverNotifier,
-                        builder: (_, isGameOver, __) {
-                          if (isGameOver) return const SizedBox.shrink();
-                          return ValueListenableBuilder<bool>(
-                            valueListenable: _game.pausedNotifier,
-                            builder: (_, isPaused, __) => IconButton(
-                              onPressed: isPaused ? _game.resumeGame : _game.pauseGame,
-                              icon: Icon(
-                                isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                                color: Colors.white,
-                                size: 26,
-                              ),
-                              style: IconButton.styleFrom(
-                                backgroundColor: const Color(0xFF1A2234).withValues(alpha: 0.9),
-                                side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
+                  ValueListenableBuilder<int>(
+                    valueListenable: _game.scoreNotifier,
+                    builder: (_, score, __) => _StatBadge(
+                      label: 'النقاط',
+                      value: '$score',
+                      color: const Color(0xFFFFBE0B),
+                    ),
                   ),
-                  ValueListenableBuilder<String?>(
-                    valueListenable: _game.imageLoadErrorNotifier,
-                    builder: (_, err, __) {
-                      if (err == null || err.isEmpty) {
-                        return const SizedBox.shrink();
-                      }
-                      return Container(
-                        margin: const EdgeInsets.only(top: 6),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.red.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          err,
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: _game.gameOverNotifier,
+                    builder: (_, isGameOver, __) {
+                      if (isGameOver) return const SizedBox.shrink();
+                      return ValueListenableBuilder<bool>(
+                        valueListenable: _game.pausedNotifier,
+                        builder: (_, isPaused, __) => IconButton(
+                          onPressed: isPaused ? _game.resumeGame : _game.pauseGame,
+                          icon: Icon(
+                            isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                            color: Colors.white,
+                            size: 26,
+                          ),
+                          style: IconButton.styleFrom(
+                            backgroundColor: const Color(0xFF1A2234).withValues(alpha: 0.9),
+                            side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
+                          ),
                         ),
                       );
                     },
@@ -143,7 +117,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox.height(20),
+                      const SizedBox(height: 20),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -244,7 +218,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox.height(22),
+                      const SizedBox(height: 22),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -326,12 +300,6 @@ class WormsArenaGame extends FlameGame with PanDetector {
   static const double boostSpeed = 320;
   static const double baseSegmentSpacing = 12;
 
-  ui.Image? lionHeadImage;
-  ui.Image? lionBodyImage;
-  String? imageLoadError;
-  final ValueNotifier<String?> imageLoadErrorNotifier =
-      ValueNotifier<String?>(null);
-
   late final WormPlayer worm;
   late final FoodSpawner foodSpawner;
   late final BotSpawner botSpawner;
@@ -342,28 +310,9 @@ class WormsArenaGame extends FlameGame with PanDetector {
   final ValueNotifier<bool> gameOverNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<bool> pausedNotifier = ValueNotifier<bool>(false);
 
-  Future<ui.Image?> _loadAssetImage(String path) async {
-    try {
-      final data = await rootBundle.load(path);
-      final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-      final frame = await codec.getNextFrame();
-      return frame.image;
-    } catch (e) {
-      final msg = '$path -> $e';
-      imageLoadError = imageLoadError == null ? msg : '$imageLoadError | $msg';
-      imageLoadErrorNotifier.value = imageLoadError;
-      return null;
-    }
-  }
-
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    imageLoadError = null;
-    imageLoadErrorNotifier.value = null;
-    lionHeadImage = await _loadAssetImage('assets/images/skin/lion_head.png');
-    lionBodyImage = await _loadAssetImage('assets/images/skin/lion_body.png');
-
     world.add(ArenaBackground(radius: arenaRadius));
 
     foodSpawner = FoodSpawner(targetFoodCount: 10000);
@@ -534,7 +483,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
+  static const String _headEmoji = '🦁';
   static const Color _lionBodyColor = Color(0xFFF59E0B);
+  static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
 
   final WormHeadAnchor head;
   double angle = 0;
@@ -551,6 +502,23 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
+
+  ui.Paragraph _getHeadParagraph(double headRadius) {
+    final fontSize = headRadius * 1.9;
+    final cacheKey = Object.hash(_headEmoji, fontSize.round());
+    return _emojiParagraphCache.putIfAbsent(cacheKey, () {
+      final builder = ui.ParagraphBuilder(
+        ui.ParagraphStyle(
+          textAlign: TextAlign.center,
+          fontSize: fontSize,
+        ),
+      )
+        ..pushStyle(ui.TextStyle(fontSize: fontSize))
+        ..addText(_headEmoji);
+      return builder.build()
+        ..layout(ui.ParagraphConstraints(width: headRadius * 2.6));
+    });
+  }
 
   double get _targetCameraZoom {
     if (_foodsEaten < 100) {
@@ -848,160 +816,6 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     }
   }
 
-  void _drawDrawnLionBody(Canvas canvas, List<Vector2> segmentPositions, double radius) {
-    if (segmentPositions.length <= 1) return;
-
-    final bodyPath = Path()
-      ..moveTo(segmentPositions[1].x, segmentPositions[1].y);
-    for (int i = 2; i < segmentPositions.length; i++) {
-      bodyPath.lineTo(segmentPositions[i].x, segmentPositions[i].y);
-    }
-
-    final outerStrokePaint = Paint()
-      ..color = const Color(0xFFB45309)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = radius * 2 + 2.0
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(bodyPath, outerStrokePaint);
-
-    final mainBodyPaint = Paint()
-      ..color = _lionBodyColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = radius * 2
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(bodyPath, mainBodyPaint);
-
-    final highlightPaint = Paint()
-      ..color = const Color(0xFFFDE68A).withValues(alpha: 0.45)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(2.0, radius * 0.55)
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(bodyPath, highlightPaint);
-
-    final ringPaint = Paint()
-      ..color = const Color(0xFFD97706).withValues(alpha: 0.55)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.2, radius * 0.16);
-
-    for (int i = 1; i < segmentPositions.length; i += 2) {
-      final p = segmentPositions[i];
-      canvas.drawCircle(Offset(p.x, p.y), radius * 0.88, ringPaint);
-    }
-  }
-
-  void _drawDrawnLionHead(Canvas canvas, Vector2 headPos, double headRadius) {
-    canvas.save();
-    canvas.translate(headPos.x, headPos.y);
-    // في هذا النظام +X يمثل اتجاه الحركة للأمام، لذا نلف +pi/2 لكي تشير +Y (الأمام في الوجه) نحو +X
-    canvas.rotate(angle + pi / 2);
-
-    // لبدة الأسد الخلفية (تتشكل للخلف في اتجاه -Y)
-    final manePaint = Paint()
-      ..color = const Color(0xFF92400E)
-      ..style = PaintingStyle.fill;
-    final maneBorderPaint = Paint()
-      ..color = const Color(0xFF451A03)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.5, headRadius * 0.12);
-
-    const manePoints = 14;
-    final manePath = Path();
-    for (int i = 0; i < manePoints * 2; i++) {
-      final t = (i / (manePoints * 2)) * 2 * pi;
-      final isSpike = i.isEven;
-      final rx = headRadius * (isSpike ? 1.38 : 1.16);
-      final ry = headRadius * (isSpike ? 1.38 : 1.16);
-      final x = sin(t) * rx;
-      final y = cos(t) * ry - headRadius * 0.08;
-      if (i == 0) {
-        manePath.moveTo(x, y);
-      } else {
-        manePath.lineTo(x, y);
-      }
-    }
-    manePath.close();
-    canvas.drawPath(manePath, manePaint);
-    canvas.drawPath(manePath, maneBorderPaint);
-
-    // أذنا الأسد
-    final earPaint = Paint()..color = const Color(0xFFF59E0B);
-    final innerEarPaint = Paint()..color = const Color(0xFFB45309);
-    for (final side in [-1.0, 1.0]) {
-      final earCenter = Offset(side * headRadius * 0.72, headRadius * 0.25);
-      canvas.drawCircle(earCenter, headRadius * 0.34, earPaint);
-      canvas.drawCircle(earCenter, headRadius * 0.18, innerEarPaint);
-    }
-
-    // رأس الأسد الموجه للأمام (+Y)
-    final faceRect = Rect.fromCenter(
-      center: Offset(0, headRadius * 0.1),
-      width: headRadius * 1.85,
-      height: headRadius * 1.95,
-    );
-    final facePaint = Paint()..color = const Color(0xFFFBBF24);
-    canvas.drawOval(faceRect, facePaint);
-
-    // الكمامة الأمامية
-    final muzzleRect = Rect.fromCenter(
-      center: Offset(0, headRadius * 0.56),
-      width: headRadius * 1.02,
-      height: headRadius * 0.78,
-    );
-    canvas.drawOval(
-      muzzleRect,
-      Paint()..color = const Color(0xFFFEF3C7),
-    );
-
-    // الأنف للأمام (+Y)
-    final nosePath = Path()
-      ..moveTo(-headRadius * 0.22, headRadius * 0.42)
-      ..lineTo(headRadius * 0.22, headRadius * 0.42)
-      ..lineTo(0, headRadius * 0.68)
-      ..close();
-    canvas.drawPath(nosePath, Paint()..color = const Color(0xFF451A03));
-
-    // خط الفم السفلي
-    final mouthPaint = Paint()
-      ..color = const Color(0xFF451A03)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.3, headRadius * 0.09)
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(0, headRadius * 0.68),
-      Offset(0, headRadius * 0.84),
-      mouthPaint,
-    );
-
-    // العيون والحواجب المتجهة للأمام
-    final eyePaint = Paint()..color = const Color(0xFF111827);
-    final browPaint = Paint()
-      ..color = const Color(0xFF78350F)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.6, headRadius * 0.12)
-      ..strokeCap = StrokeCap.round;
-
-    for (final side in [-1.0, 1.0]) {
-      final ex = side * headRadius * 0.38;
-      final ey = headRadius * 0.12;
-      canvas.drawCircle(Offset(ex, ey), headRadius * 0.16, eyePaint);
-      canvas.drawCircle(
-        Offset(ex - side * headRadius * 0.04, ey - headRadius * 0.04),
-        headRadius * 0.055,
-        Paint()..color = Colors.white,
-      );
-      canvas.drawLine(
-        Offset(ex - side * headRadius * 0.16, ey - headRadius * 0.24),
-        Offset(ex + side * headRadius * 0.16, ey - headRadius * 0.18),
-        browPaint,
-      );
-    }
-
-    canvas.restore();
-  }
-
   @override
   void render(Canvas canvas) {
     if (isDead) return;
@@ -1011,11 +825,31 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     final headRadius = _headRadius;
 
     if (segmentPositions.length > 1) {
-      _drawDrawnLionBody(canvas, segmentPositions, radius);
+      final bodyPath = Path()
+        ..moveTo(segmentPositions[1].x, segmentPositions[1].y);
+      for (int i = 2; i < segmentPositions.length; i++) {
+        bodyPath.lineTo(segmentPositions[i].x, segmentPositions[i].y);
+      }
+      final bodyPaint = Paint()
+        ..color = _lionBodyColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = radius * 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      canvas.drawPath(bodyPath, bodyPaint);
     }
 
     if (segmentPositions.isNotEmpty) {
-      _drawDrawnLionHead(canvas, segmentPositions[0], headRadius);
+      final headPos = segmentPositions[0];
+      final paragraph = _getHeadParagraph(headRadius);
+      canvas.save();
+      canvas.translate(headPos.x, headPos.y);
+      canvas.rotate(angle + pi / 2);
+      canvas.drawParagraph(
+        paragraph,
+        Offset(-paragraph.width / 2, -paragraph.height / 2),
+      );
+      canvas.restore();
     }
   }
 
