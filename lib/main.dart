@@ -143,7 +143,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox.height(20),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -244,7 +244,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 22),
+                      const SizedBox.height(22),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -534,9 +534,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
-  static const String _headEmoji = '🦁';
   static const Color _lionBodyColor = Color(0xFFF59E0B);
-  static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
 
   final WormHeadAnchor head;
   double angle = 0;
