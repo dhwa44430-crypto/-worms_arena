@@ -117,7 +117,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox.height(20),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -139,7 +139,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox.height(10),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -195,7 +195,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox.height(14),
                       ValueListenableBuilder<int>(
                         valueListenable: _game.scoreNotifier,
                         builder: (_, score, __) => Text(
@@ -207,7 +207,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox.height(8),
                       ValueListenableBuilder<int>(
                         valueListenable: _game.lengthNotifier,
                         builder: (_, length, __) => Text(
@@ -218,7 +218,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 22),
+                      const SizedBox.height(22),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -890,9 +890,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     // الأنف الموجه للأمام (+Y)
     final nosePath = Path()
       ..moveTo(-headRadius * 0.24, headRadius * 0.42)
-      ..quadraticCurveTo(0, headRadius * 0.38, headRadius * 0.24, headRadius * 0.42)
-      ..quadraticCurveTo(0, headRadius * 0.72, 0, headRadius * 0.72)
-      ..quadraticCurveTo(0, headRadius * 0.72, -headRadius * 0.24, headRadius * 0.42)
+      ..quadraticBezierTo(0, headRadius * 0.38, headRadius * 0.24, headRadius * 0.42)
+      ..quadraticBezierTo(0, headRadius * 0.72, 0, headRadius * 0.72)
+      ..quadraticBezierTo(0, headRadius * 0.72, -headRadius * 0.24, headRadius * 0.42)
       ..close();
     canvas.drawPath(nosePath, Paint()..color = const Color(0xFF451A03));
 
