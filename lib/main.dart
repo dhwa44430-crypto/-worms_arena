@@ -51,34 +51,60 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  ValueListenableBuilder<int>(
-                    valueListenable: _game.scoreNotifier,
-                    builder: (_, score, __) => _StatBadge(
-                      label: 'النقاط',
-                      value: '$score',
-                      color: const Color(0xFFFFBE0B),
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      ValueListenableBuilder<int>(
+                        valueListenable: _game.scoreNotifier,
+                        builder: (_, score, __) => _StatBadge(
+                          label: 'النقاط',
+                          value: '$score',
+                          color: const Color(0xFFFFBE0B),
+                        ),
+                      ),
+                      ValueListenableBuilder<bool>(
+                        valueListenable: _game.gameOverNotifier,
+                        builder: (_, isGameOver, __) {
+                          if (isGameOver) return const SizedBox.shrink();
+                          return ValueListenableBuilder<bool>(
+                            valueListenable: _game.pausedNotifier,
+                            builder: (_, isPaused, __) => IconButton(
+                              onPressed: isPaused ? _game.resumeGame : _game.pauseGame,
+                              icon: Icon(
+                                isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                                color: Colors.white,
+                                size: 26,
+                              ),
+                              style: IconButton.styleFrom(
+                                backgroundColor: const Color(0xFF1A2234).withValues(alpha: 0.9),
+                                side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
-                  ValueListenableBuilder<bool>(
-                    valueListenable: _game.gameOverNotifier,
-                    builder: (_, isGameOver, __) {
-                      if (isGameOver) return const SizedBox.shrink();
-                      return ValueListenableBuilder<bool>(
-                        valueListenable: _game.pausedNotifier,
-                        builder: (_, isPaused, __) => IconButton(
-                          onPressed: isPaused ? _game.resumeGame : _game.pauseGame,
-                          icon: Icon(
-                            isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                            color: Colors.white,
-                            size: 26,
-                          ),
-                          style: IconButton.styleFrom(
-                            backgroundColor: const Color(0xFF1A2234).withValues(alpha: 0.9),
-                            side: BorderSide(color: Colors.white.withValues(alpha: 0.25)),
-                          ),
+                  ValueListenableBuilder<String?>(
+                    valueListenable: _game.imageLoadErrorNotifier,
+                    builder: (_, err, __) {
+                      if (err == null || err.isEmpty) {
+                        return const SizedBox.shrink();
+                      }
+                      return Container(
+                        margin: const EdgeInsets.only(top: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withValues(alpha: 0.85),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          err,
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
                         ),
                       );
                     },
@@ -302,6 +328,9 @@ class WormsArenaGame extends FlameGame with PanDetector {
 
   ui.Image? lionHeadImage;
   ui.Image? lionBodyImage;
+  String? imageLoadError;
+  final ValueNotifier<String?> imageLoadErrorNotifier =
+      ValueNotifier<String?>(null);
 
   late final WormPlayer worm;
   late final FoodSpawner foodSpawner;
@@ -319,7 +348,10 @@ class WormsArenaGame extends FlameGame with PanDetector {
       final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
       final frame = await codec.getNextFrame();
       return frame.image;
-    } catch (_) {
+    } catch (e) {
+      final msg = '$path -> $e';
+      imageLoadError = imageLoadError == null ? msg : '$imageLoadError | $msg';
+      imageLoadErrorNotifier.value = imageLoadError;
       return null;
     }
   }
@@ -327,6 +359,8 @@ class WormsArenaGame extends FlameGame with PanDetector {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
+    imageLoadError = null;
+    imageLoadErrorNotifier.value = null;
     lionHeadImage = await _loadAssetImage('assets/images/skins/lion_head.png');
     lionBodyImage = await _loadAssetImage('assets/images/skins/lion_body.png');
 
