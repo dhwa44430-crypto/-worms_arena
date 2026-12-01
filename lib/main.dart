@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
@@ -482,6 +483,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
+  static const String _headEmoji = '🦁';
+  static const Color _lionBodyColor = Color(0xFFF59E0B);
+  static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
 
   final WormHeadAnchor head;
   double angle = 0;
@@ -498,6 +502,23 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
+
+  ui.Paragraph _getHeadParagraph(double headRadius) {
+    final fontSize = headRadius * 1.9;
+    final cacheKey = Object.hash(_headEmoji, fontSize.round());
+    return _emojiParagraphCache.putIfAbsent(cacheKey, () {
+      final builder = ui.ParagraphBuilder(
+        ui.ParagraphStyle(
+          textAlign: TextAlign.center,
+          fontSize: fontSize,
+        ),
+      )
+        ..pushStyle(ui.TextStyle(fontSize: fontSize))
+        ..addText(_headEmoji);
+      return builder.build()
+        ..layout(ui.ParagraphConstraints(width: headRadius * 2.6));
+    });
+  }
 
   double get _targetCameraZoom {
     if (_foodsEaten < 100) {
@@ -810,7 +831,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
         bodyPath.lineTo(segmentPositions[i].x, segmentPositions[i].y);
       }
       final bodyPaint = Paint()
-        ..color = const Color(0xFF00BBF9)
+        ..color = _lionBodyColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = radius * 2
         ..strokeCap = StrokeCap.round
@@ -820,18 +841,10 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
     if (segmentPositions.isNotEmpty) {
       final headPos = segmentPositions[0];
-      final headPaint = Paint()..color = const Color(0xFF00F5D4);
-      canvas.drawCircle(Offset(headPos.x, headPos.y), headRadius, headPaint);
-
-      final eyeOffset = Offset(
-        cos(angle) * (headRadius * 0.38),
-        sin(angle) * (headRadius * 0.38),
-      );
-      final eyePaint = Paint()..color = const Color(0xFF0B0F19);
-      canvas.drawCircle(
-        Offset(headPos.x, headPos.y) + eyeOffset,
-        max(2.0, headRadius * 0.2),
-        eyePaint,
+      final paragraph = _getHeadParagraph(headRadius);
+      canvas.drawParagraph(
+        paragraph,
+        Offset(headPos.x - paragraph.width / 2, headPos.y - paragraph.height / 2),
       );
     }
   }
