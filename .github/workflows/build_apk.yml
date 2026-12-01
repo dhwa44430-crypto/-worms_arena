@@ -26,6 +26,9 @@ jobs:
           pwd
           echo "ROOT FILES:"
           ls -la
+          echo "WORKFLOW FILES:"
+          ls -la .github/workflows || true
+          cat -n .github/workflows/*.yml 2>/dev/null || true
           echo "SEARCHING FOR LION IMAGES:"
           find . -type f \( -iname "lion_head.png" -o -iname "lion_body.png" \)
 
