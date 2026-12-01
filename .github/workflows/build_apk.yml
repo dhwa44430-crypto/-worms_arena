@@ -1,4 +1,3 @@
-
 name: Build and Commit Android APK
 
 on:
@@ -61,6 +60,9 @@ jobs:
 
       - name: Build APK
         run: flutter build apk --release
+
+      - name: Check APK contents
+        run: unzip -l build/app/outputs/flutter-apk/app-release.apk | grep -i "lion" || echo "NOT IN APK"
 
       - name: Copy APK into repository root
         run: cp build/app/outputs/flutter-apk/app-release.apk worms-arena.apk
