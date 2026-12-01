@@ -316,8 +316,16 @@ class WormsArenaGame extends FlameGame with PanDetector {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    lionHeadImage = await images.load('skins/lion_head.png');
-    lionBodyImage = await images.load('skins/lion_body.png');
+    try {
+      lionHeadImage = await images.load('skins/lion_head.png');
+    } catch (_) {
+      lionHeadImage = null;
+    }
+    try {
+      lionBodyImage = await images.load('skins/lion_body.png');
+    } catch (_) {
+      lionBodyImage = null;
+    }
 
     world.add(ArenaBackground(radius: arenaRadius));
 
@@ -489,7 +497,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
+  static const String _headEmoji = '🦁';
   static const Color _lionBodyColor = Color(0xFFF59E0B);
+  static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
 
   final WormHeadAnchor head;
   double angle = 0;
@@ -506,6 +516,23 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
+
+  ui.Paragraph _getHeadParagraph(double headRadius) {
+    final fontSize = headRadius * 1.9;
+    final cacheKey = Object.hash(_headEmoji, fontSize.round());
+    return _emojiParagraphCache.putIfAbsent(cacheKey, () {
+      final builder = ui.ParagraphBuilder(
+        ui.ParagraphStyle(
+          textAlign: TextAlign.center,
+          fontSize: fontSize,
+        ),
+      )
+        ..pushStyle(ui.TextStyle(fontSize: fontSize))
+        ..addText(_headEmoji);
+      return builder.build()
+        ..layout(ui.ParagraphConstraints(width: headRadius * 2.6));
+    });
+  }
 
   double get _targetCameraZoom {
     if (_foodsEaten < 100) {
@@ -893,6 +920,16 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
         canvas.translate(headPos.x, headPos.y);
         canvas.rotate(angle + pi / 2);
         canvas.drawImageRect(headImg, srcRect, dstRect, headPaint);
+        canvas.restore();
+      } else {
+        final paragraph = _getHeadParagraph(headRadius);
+        canvas.save();
+        canvas.translate(headPos.x, headPos.y);
+        canvas.rotate(angle + pi / 2);
+        canvas.drawParagraph(
+          paragraph,
+          Offset(-paragraph.width / 2, -paragraph.height / 2),
+        );
         canvas.restore();
       }
     }
