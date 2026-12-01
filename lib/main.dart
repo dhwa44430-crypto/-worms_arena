@@ -842,10 +842,14 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     if (segmentPositions.isNotEmpty) {
       final headPos = segmentPositions[0];
       final paragraph = _getHeadParagraph(headRadius);
+      canvas.save();
+      canvas.translate(headPos.x, headPos.y);
+      canvas.rotate(angle + pi / 2);
       canvas.drawParagraph(
         paragraph,
-        Offset(headPos.x - paragraph.width / 2, headPos.y - paragraph.height / 2),
+        Offset(-paragraph.width / 2, -paragraph.height / 2),
       );
+      canvas.restore();
     }
   }
 
