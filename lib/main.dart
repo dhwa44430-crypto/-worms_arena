@@ -143,7 +143,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox.height(20),
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -904,7 +904,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
                       pathHistory[i].x - pathHistory[i + 1].x,
                     )
                   : angle);
-          final segLen = max(dist, WormsArenaGame.baseSegmentSpacing);
+          final segLen = max(dist, WormsArenaGame.baseSegmentSpacing) * 1.35;
 
           canvas.save();
           canvas.translate(curr.x, curr.y);
@@ -955,7 +955,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
         canvas.save();
         canvas.translate(headPos.x, headPos.y);
-        canvas.rotate(angle + pi / 2);
+        canvas.rotate(angle);
         canvas.drawImageRect(headImg, srcRect, dstRect, headPaint);
         canvas.restore();
       } else {
