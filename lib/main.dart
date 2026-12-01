@@ -327,8 +327,8 @@ class WormsArenaGame extends FlameGame with PanDetector {
   @override
   Future<void> onLoad() async {
     await super.onLoad();
-    lionHeadImage = await _loadAssetImage('assets/Images/skins/lion_head.png');
-    lionBodyImage = await _loadAssetImage('assets/Images/skins/lion_body.png');
+    lionHeadImage = await _loadAssetImage('assets/images/skins/lion_head.png');
+    lionBodyImage = await _loadAssetImage('assets/images/skins/lion_body.png');
 
     world.add(ArenaBackground(radius: arenaRadius));
 
