@@ -805,230 +805,147 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     // في هذا النظام +X يمثل اتجاه الحركة للأمام، و-X يمثل الخلف (مكان الجذع)
     canvas.rotate(angle);
 
-    final strokeW = max(1.4, headRadius * 0.11);
-    final darkManePaint = Paint()
-      ..shader = ui.Gradient.radial(
-        Offset(-headRadius * 0.18, 0),
-        headRadius * 1.65,
-        const [
-          Color(0xFF9A3412),
-          Color(0xFF5C1D0C),
-          Color(0xFF2B0D05),
-        ],
-      );
-    final midManePaint = Paint()..color = const Color(0xFF7C2D12);
-    final maneBorderPaint = Paint()
-      ..color = const Color(0xFF270B03)
+    final strokeW = max(1.4, headRadius * 0.10);
+    final outlinePaint = Paint()
+      ..color = const Color(0xFF3B1607)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeW
-      ..strokeJoin = StrokeJoin.miter;
-
-    // 1. طبقة اللبدة الخلفية الكثيفة بخصل حادة متداخلة للخلف (-X)
-    const outerSpikes = 18;
-    final outerMane = Path();
-    for (int i = 0; i < outerSpikes * 2; i++) {
-      final t = (i / (outerSpikes * 2)) * 2 * pi;
-      final backBias = cos(t) < 0 ? 1.18 : 0.94;
-      final r = headRadius * (i.isEven ? 1.54 : 1.24) * backBias;
-      final px = cos(t) * r - headRadius * 0.20;
-      final py = sin(t) * r * 1.04;
-      if (i == 0) {
-        outerMane.moveTo(px, py);
-      } else {
-        outerMane.lineTo(px, py);
-      }
-    }
-    outerMane.close();
-    canvas.drawPath(outerMane, darkManePaint);
-    canvas.drawPath(outerMane, maneBorderPaint);
-
-    // 2. طبقة لبدة متوسطة تعطي عمقاً وكثافة حول الوجه
-    const innerSpikes = 14;
-    final innerMane = Path();
-    for (int i = 0; i < innerSpikes * 2; i++) {
-      final t = (i / (innerSpikes * 2)) * 2 * pi;
-      final r = headRadius * (i.isEven ? 1.32 : 1.10);
-      final px = cos(t) * r - headRadius * 0.12;
-      final py = sin(t) * r;
-      if (i == 0) {
-        innerMane.moveTo(px, py);
-      } else {
-        innerMane.lineTo(px, py);
-      }
-    }
-    innerMane.close();
-    canvas.drawPath(innerMane, midManePaint);
-
-    // 3. الأذنان العريضتان الجادتان على الجانبين (±Y)
-    final earPaint = Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(-headRadius * 0.35, -headRadius * 0.8),
-        Offset(headRadius * 0.1, headRadius * 0.8),
-        const [
-          Color(0xFFB45309),
-          Color(0xFF78350F),
-        ],
-      );
-    final earOutline = Paint()
-      ..color = const Color(0xFF270B03)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeW * 0.9;
-
-    for (final side in [-1.0, 1.0]) {
-      final earRect = Rect.fromCenter(
-        center: Offset(-headRadius * 0.18, side * headRadius * 0.76),
-        width: headRadius * 0.48,
-        height: headRadius * 0.56,
-      );
-      canvas.drawOval(earRect, earPaint);
-      canvas.drawOval(earRect, earOutline);
-    }
-
-    // 4. الجمجمة والوجه بتدرج لوني واقعي وتقسيمات عضلية للأمام (+X)
-    final facePath = Path()
-      ..moveTo(-headRadius * 0.68, -headRadius * 0.56)
-      ..quadraticBezierTo(
-        headRadius * 0.15,
-        -headRadius * 0.92,
-        headRadius * 0.76,
-        -headRadius * 0.42,
-      )
-      ..quadraticBezierTo(
-        headRadius * 0.96,
-        0,
-        headRadius * 0.76,
-        headRadius * 0.42,
-      )
-      ..quadraticBezierTo(
-        headRadius * 0.15,
-        headRadius * 0.92,
-        -headRadius * 0.68,
-        headRadius * 0.56,
-      )
-      ..close();
-
-    final facePaint = Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(-headRadius * 0.6, 0),
-        Offset(headRadius * 0.85, 0),
-        const [
-          Color(0xFF92400E),
-          Color(0xFFD97706),
-          Color(0xFFF59E0B),
-        ],
-      );
-    canvas.drawPath(facePath, facePaint);
-    canvas.drawPath(facePath, earOutline);
-
-    // 5. جسر الأنف والكمامة العضلية الأمامية (+X)
-    final bridgePaint = Paint()
-      ..color = const Color(0xFFB45309)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.1, headRadius * 0.08);
-    canvas.drawLine(
-      Offset(headRadius * 0.18, -headRadius * 0.14),
-      Offset(headRadius * 0.64, -headRadius * 0.09),
-      bridgePaint,
-    );
-    canvas.drawLine(
-      Offset(headRadius * 0.18, headRadius * 0.14),
-      Offset(headRadius * 0.64, headRadius * 0.09),
-      bridgePaint,
-    );
-
-    final muzzleRect = Rect.fromCenter(
-      center: Offset(headRadius * 0.58, 0),
-      width: headRadius * 0.58,
-      height: headRadius * 0.76,
-    );
-    canvas.drawOval(
-      muzzleRect,
-      Paint()
-        ..shader = ui.Gradient.radial(
-          Offset(headRadius * 0.58, 0),
-          headRadius * 0.45,
-          const [
-            Color(0xFFEDD6A8),
-            Color(0xFFC69C63),
-          ],
-        ),
-    );
-    canvas.drawOval(muzzleRect, earOutline);
-
-    // 6. الأنف الداكن الحاد بمقدمة الكمامة
-    final nosePath = Path()
-      ..moveTo(headRadius * 0.80, -headRadius * 0.18)
-      ..lineTo(headRadius * 0.86, 0)
-      ..lineTo(headRadius * 0.80, headRadius * 0.18)
-      ..lineTo(headRadius * 0.66, headRadius * 0.12)
-      ..lineTo(headRadius * 0.66, -headRadius * 0.12)
-      ..close();
-    canvas.drawPath(nosePath, Paint()..color = const Color(0xFF1F0A04));
-
-    // 7. خط الفك والشوارب الداكنة
-    final jawLinePaint = Paint()
-      ..color = const Color(0xFF270B03)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.2, headRadius * 0.085)
+      ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round;
 
-    for (final side in [-1.0, 1.0]) {
-      final jawPath = Path()
-        ..moveTo(headRadius * 0.70, side * headRadius * 0.10)
-        ..quadraticBezierTo(
-          headRadius * 0.50,
-          side * headRadius * 0.28,
-          headRadius * 0.28,
-          side * headRadius * 0.20,
-        );
-      canvas.drawPath(jawPath, jawLinePaint);
+    // 1. اللبدة الخلفية الصلبة الكثيفة بطبقتين متداخلتين (ألوان صلبة ثابتة)
+    const maneTufts = 16;
+    final backMane = Path();
+    for (int i = 0; i < maneTufts * 2; i++) {
+      final t = (i / (maneTufts * 2)) * 2 * pi;
+      final rearBoost = cos(t) < 0 ? 1.16 : 0.96;
+      final r = headRadius * (i.isEven ? 1.48 : 1.24) * rearBoost;
+      final px = cos(t) * r - headRadius * 0.16;
+      final py = sin(t) * r * 1.02;
+      if (i == 0) {
+        backMane.moveTo(px, py);
+      } else {
+        backMane.lineTo(px, py);
+      }
+    }
+    backMane.close();
+    canvas.drawPath(backMane, Paint()..color = const Color(0xFF6B2A0F));
+    canvas.drawPath(backMane, outlinePaint);
 
-      // نقاط الشوارب على الكمامة
+    final midMane = Path();
+    for (int i = 0; i < maneTufts * 2; i++) {
+      final t = (i / (maneTufts * 2)) * 2 * pi;
+      final r = headRadius * (i.isEven ? 1.28 : 1.12);
+      final px = cos(t) * r - headRadius * 0.10;
+      final py = sin(t) * r;
+      if (i == 0) {
+        midMane.moveTo(px, py);
+      } else {
+        midMane.lineTo(px, py);
+      }
+    }
+    midMane.close();
+    canvas.drawPath(midMane, Paint()..color = const Color(0xFF9A3E14));
+
+    // 2. أذنا الأسد بلون صلب طبيعي على الجانبين (±Y)
+    for (final side in [-1.0, 1.0]) {
+      final earRect = Rect.fromCenter(
+        center: Offset(-headRadius * 0.14, side * headRadius * 0.74),
+        width: headRadius * 0.44,
+        height: headRadius * 0.50,
+      );
+      canvas.drawOval(earRect, Paint()..color = const Color(0xFFD97706));
+      canvas.drawOval(earRect, outlinePaint);
+      canvas.drawCircle(
+        Offset(-headRadius * 0.14, side * headRadius * 0.74),
+        headRadius * 0.11,
+        Paint()..color = const Color(0xFF8C3B12),
+      );
+    }
+
+    // 3. الوجه الأساسي بلون صلب ذهبي مائل للبرتقالي متجه للأمام (+X)
+    final faceRect = Rect.fromCenter(
+      center: Offset(headRadius * 0.08, 0),
+      width: headRadius * 1.66,
+      height: headRadius * 1.56,
+    );
+    canvas.drawOval(faceRect, Paint()..color = const Color(0xFFF59E0B));
+    canvas.drawOval(faceRect, outlinePaint);
+
+    // 4. الكمامة الأمامية بلون صلب دافئ (+X)
+    final muzzleRect = Rect.fromCenter(
+      center: Offset(headRadius * 0.54, 0),
+      width: headRadius * 0.64,
+      height: headRadius * 0.82,
+    );
+    canvas.drawOval(muzzleRect, Paint()..color = const Color(0xFFFDE68A));
+    canvas.drawOval(muzzleRect, outlinePaint);
+
+    // 5. الأنف الطبيعي في مقدمة الكمامة
+    final noseRect = Rect.fromCenter(
+      center: Offset(headRadius * 0.76, 0),
+      width: headRadius * 0.22,
+      height: headRadius * 0.30,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(noseRect, Radius.circular(headRadius * 0.09)),
+      Paint()..color = const Color(0xFF3B1607),
+    );
+
+    // 6. الفم الطبيعي الهادئ والشوارب
+    for (final side in [-1.0, 1.0]) {
+      final mouthCurve = Path()
+        ..moveTo(headRadius * 0.64, 0)
+        ..quadraticBezierTo(
+          headRadius * 0.48,
+          side * headRadius * 0.22,
+          headRadius * 0.30,
+          side * headRadius * 0.18,
+        );
+      canvas.drawPath(mouthCurve, outlinePaint);
+
       for (int w = 0; w < 3; w++) {
         canvas.drawCircle(
           Offset(
-            headRadius * (0.56 - w * 0.08),
-            side * headRadius * (0.16 + w * 0.06),
+            headRadius * (0.52 - w * 0.08),
+            side * headRadius * (0.15 + w * 0.06),
           ),
-          max(0.8, headRadius * 0.035),
-          Paint()..color = const Color(0xFF270B03),
+          max(0.8, headRadius * 0.032),
+          Paint()..color = const Color(0xFF3B1607),
         );
       }
     }
 
-    // 8. العيون الحادة والحواجب الغاضبة المتجهة للأمام
-    final heavyBrowPaint = Paint()
-      ..color = const Color(0xFF270B03)
+    // 7. العيون الطبيعية وحواجب هادئة غير غاضبة
+    final calmBrowPaint = Paint()
+      ..color = const Color(0xFF5C230B)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.8, headRadius * 0.14)
+      ..strokeWidth = max(1.3, headRadius * 0.09)
       ..strokeCap = StrokeCap.round;
 
     for (final side in [-1.0, 1.0]) {
-      final eyeCenter = Offset(headRadius * 0.26, side * headRadius * 0.40);
-      final eyeShape = Rect.fromCenter(
-        center: eyeCenter,
-        width: headRadius * 0.26,
-        height: headRadius * 0.20,
-      );
-      canvas.drawOval(eyeShape, Paint()..color = const Color(0xFFFDE68A));
+      final eyeCenter = Offset(headRadius * 0.26, side * headRadius * 0.38);
       canvas.drawCircle(
-        Offset(eyeCenter.dx + headRadius * 0.04, eyeCenter.dy),
-        headRadius * 0.085,
-        Paint()..color = const Color(0xFF090D16),
+        eyeCenter,
+        headRadius * 0.14,
+        Paint()..color = const Color(0xFF141820),
       );
       canvas.drawCircle(
-        Offset(eyeCenter.dx + headRadius * 0.07, eyeCenter.dy - side * headRadius * 0.03),
-        headRadius * 0.03,
+        Offset(eyeCenter.dx + headRadius * 0.04, eyeCenter.dy - side * headRadius * 0.03),
+        headRadius * 0.045,
         Paint()..color = Colors.white,
       );
-      canvas.drawOval(eyeShape, earOutline);
 
-      // حاجب حاد مائل نحو مركز الجبهة
-      canvas.drawLine(
-        Offset(headRadius * 0.44, side * headRadius * 0.24),
-        Offset(headRadius * 0.06, side * headRadius * 0.52),
-        heavyBrowPaint,
-      );
+      // حاجب طبيعي مريح بدون زاوية غاضبة
+      final browPath = Path()
+        ..moveTo(headRadius * 0.14, side * headRadius * 0.46)
+        ..quadraticBezierTo(
+          headRadius * 0.26,
+          side * headRadius * 0.50,
+          headRadius * 0.38,
+          side * headRadius * 0.44,
+        );
+      canvas.drawPath(browPath, calmBrowPaint);
     }
 
     canvas.restore();
