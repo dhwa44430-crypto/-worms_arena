@@ -815,9 +815,9 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
     canvas.save();
     canvas.translate(headPos.x, headPos.y);
-    canvas.rotate(angle);
+    canvas.rotate(angle + pi / 2);
 
-    final size = headRadius * 2.2;
+    final size = headRadius * 2.5;
     final srcRect = Rect.fromLTWH(
       0,
       0,
@@ -829,7 +829,8 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       width: size,
       height: size,
     );
-    canvas.drawImageRect(headImage, srcRect, dstRect, Paint());
+    final paint = Paint()..filterQuality = FilterQuality.high;
+    canvas.drawImageRect(headImage, srcRect, dstRect, paint);
 
     canvas.restore();
   }
@@ -856,7 +857,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
         width: segSize,
         height: segSize,
       );
-      final paint = Paint();
+      final paint = Paint()..filterQuality = FilterQuality.high;
 
       for (int i = segmentPositions.length - 1; i >= 1; i--) {
         final curr = segmentPositions[i];
