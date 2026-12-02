@@ -483,9 +483,8 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
-  static const String _headEmoji = '🐰';
-  static const Color _lionBodyColor = Color(0xFF2563EB);
-  static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
+  static const String _headAssetPath = 'assets/images/skin/lion_head.png';
+  static const String _bodyAssetPath = 'assets/images/skin/lion_body.png';
 
   final WormHeadAnchor head;
   double angle = 0;
@@ -499,6 +498,8 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   final Set<dynamic> _lockedMagnetFoods = {};
   final List<Vector2> pathHistory = [];
   List<Vector2> currentSegmentPositions = [];
+  ui.Image? _headImage;
+  ui.Image? _bodyImage;
 
   WormPlayer({required Vector2 startPosition})
       : head = WormHeadAnchor(position: startPosition);
@@ -583,9 +584,18 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     currentSegmentPositions = _sampleSegmentPositions();
   }
 
+  Future<ui.Image> _loadAssetImage(String assetPath) async {
+    final data = await rootBundle.load(assetPath);
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final frame = await codec.getNextFrame();
+    return frame.image;
+  }
+
   @override
   Future<void> onLoad() async {
     await super.onLoad();
+    _headImage = await _loadAssetImage(_headAssetPath);
+    _bodyImage = await _loadAssetImage(_bodyAssetPath);
     add(head);
     reset(head.position);
   }
@@ -799,40 +809,27 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     }
   }
 
-  ui.Paragraph _getEmojiParagraph(double fontSize) {
-    final key = fontSize.round().clamp(8, 256);
-    final cached = _emojiParagraphCache[key];
-    if (cached != null) return cached;
-
-    final builder = ui.ParagraphBuilder(
-      ui.ParagraphStyle(
-        textAlign: TextAlign.center,
-        maxLines: 1,
-      ),
-    )..pushStyle(
-        ui.TextStyle(
-          fontSize: key.toDouble(),
-        ),
-      )..addText(_headEmoji);
-
-    final paragraph = builder.build()
-      ..layout(ui.ParagraphConstraints(width: key.toDouble() * 1.4));
-    _emojiParagraphCache[key] = paragraph;
-    return paragraph;
-  }
-
   void _drawLionHead(Canvas canvas, Vector2 headPos, double headRadius) {
+    final headImage = _headImage;
+    if (headImage == null) return;
+
     canvas.save();
     canvas.translate(headPos.x, headPos.y);
-    // في هذا النظام +X يمثل اتجاه الحركة للأمام، و-X يمثل الخلف (مكان الجذع)
-    canvas.rotate(angle + pi / 2);
+    canvas.rotate(angle);
 
-    final fontSize = max(12.0, headRadius * 2.1);
-    final paragraph = _getEmojiParagraph(fontSize);
-    canvas.drawParagraph(
-      paragraph,
-      Offset(-paragraph.width / 2, -paragraph.height / 2),
+    final size = headRadius * 2.2;
+    final srcRect = Rect.fromLTWH(
+      0,
+      0,
+      headImage.width.toDouble(),
+      headImage.height.toDouble(),
     );
+    final dstRect = Rect.fromCenter(
+      center: Offset.zero,
+      width: size,
+      height: size,
+    );
+    canvas.drawImageRect(headImage, srcRect, dstRect, Paint());
 
     canvas.restore();
   }
@@ -844,20 +841,34 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     final segmentPositions = currentSegmentPositions;
     final radius = _bodyRadius;
     final headRadius = _headRadius;
+    final bodyImage = _bodyImage;
 
-    if (segmentPositions.length > 1) {
-      final bodyPath = Path()
-        ..moveTo(segmentPositions[1].x, segmentPositions[1].y);
-      for (int i = 2; i < segmentPositions.length; i++) {
-        bodyPath.lineTo(segmentPositions[i].x, segmentPositions[i].y);
+    if (segmentPositions.length > 1 && bodyImage != null) {
+      final srcRect = Rect.fromLTWH(
+        0,
+        0,
+        bodyImage.width.toDouble(),
+        bodyImage.height.toDouble(),
+      );
+      final segSize = radius * 2.1;
+      final dstRect = Rect.fromCenter(
+        center: Offset.zero,
+        width: segSize,
+        height: segSize,
+      );
+      final paint = Paint();
+
+      for (int i = segmentPositions.length - 1; i >= 1; i--) {
+        final curr = segmentPositions[i];
+        final next = segmentPositions[i - 1];
+        final segAngle = atan2(next.y - curr.y, next.x - curr.x);
+
+        canvas.save();
+        canvas.translate(curr.x, curr.y);
+        canvas.rotate(segAngle);
+        canvas.drawImageRect(bodyImage, srcRect, dstRect, paint);
+        canvas.restore();
       }
-      final bodyPaint = Paint()
-        ..color = _lionBodyColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = radius * 2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      canvas.drawPath(bodyPath, bodyPaint);
     }
 
     if (segmentPositions.isNotEmpty) {
