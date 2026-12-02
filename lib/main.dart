@@ -484,7 +484,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
   static const String _headEmoji = '🦁';
-  static const Color _lionBodyColor = Color(0xFF14B8A6);
+  static const Color _lionBodyColor = Color(0xFF2563EB);
   static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
 
   final WormHeadAnchor head;
@@ -830,11 +830,11 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
     canvas.drawPath(headShape, Paint()..color = const Color(0xFF14B8A6));
 
-    // 2. ظلال جانبية فيروزية أهدأ لإبراز الاستدارة بدون تعقيد
+    // 2. ظلال جانبية فيروزية أهدأ لإبراز الاستدارة بوضوح
     final sideShadePaint = Paint()
       ..color = const Color(0xFF0F766E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.1, headRadius * 0.085)
+      ..strokeWidth = max(1.6, headRadius * 0.11)
       ..strokeCap = StrokeCap.round;
 
     for (final side in [-1.0, 1.0]) {
@@ -845,21 +845,21 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       );
     }
 
-    // 3. العيون البيضاء الدائرية والبؤبؤ مع لمعة خفيفة وخط حاجب علوي واضح
+    // 3. العيون البيضاء الدائرية والبؤبؤ وخط الحاجب بوضوح أعلى
     final eyeRingPaint = Paint()
       ..color = const Color(0xFF042F2E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.1, headRadius * 0.075);
+      ..strokeWidth = max(1.6, headRadius * 0.10);
 
     final browLinePaint = Paint()
       ..color = const Color(0xFF042F2E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.1, headRadius * 0.07)
+      ..strokeWidth = max(1.6, headRadius * 0.10)
       ..strokeCap = StrokeCap.round;
 
     for (final side in [-1.0, 1.0]) {
       final eyeCenter = Offset(headRadius * 0.24, side * headRadius * 0.38);
-      final eyeR = max(2.5, headRadius * 0.25);
+      final eyeR = max(3.2, headRadius * 0.28);
 
       canvas.drawCircle(eyeCenter, eyeR, Paint()..color = Colors.white);
       canvas.drawCircle(eyeCenter, eyeR, eyeRingPaint);
@@ -870,12 +870,12 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       );
       canvas.drawCircle(
         pupilCenter,
-        eyeR * 0.50,
+        eyeR * 0.52,
         Paint()..color = const Color(0xFF0F172A),
       );
       canvas.drawCircle(
         Offset(pupilCenter.dx + eyeR * 0.14, pupilCenter.dy - side * eyeR * 0.14),
-        max(0.8, eyeR * 0.17),
+        max(1.1, eyeR * 0.20),
         Paint()..color = Colors.white,
       );
 
@@ -891,14 +891,14 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     final noseHintPaint = Paint()
       ..color = const Color(0xFF042F2E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.0, headRadius * 0.065)
+      ..strokeWidth = max(1.5, headRadius * 0.095)
       ..strokeCap = StrokeCap.round;
 
     canvas.drawArc(
       Rect.fromCenter(
         center: Offset(headRadius * 0.62, 0),
-        width: headRadius * 0.24,
-        height: headRadius * 0.38,
+        width: headRadius * 0.26,
+        height: headRadius * 0.40,
       ),
       -pi * 0.35,
       pi * 0.70,
