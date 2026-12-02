@@ -195,7 +195,7 @@ class _WormsArenaScreenState extends State<WormsArenaScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox.height(14),
                       ValueListenableBuilder<int>(
                         valueListenable: _game.scoreNotifier,
                         builder: (_, score, __) => Text(
@@ -484,7 +484,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
   static const String _headEmoji = '🦁';
-  static const Color _lionBodyColor = Color(0xFFF3F4F6);
+  static const Color _lionBodyColor = Color(0xFF14B8A6);
   static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
 
   final WormHeadAnchor head;
@@ -805,61 +805,61 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     // في هذا النظام +X يمثل اتجاه الحركة للأمام، و-X يمثل الخلف (مكان الجذع)
     canvas.rotate(angle);
 
-    // 1. مقدمة الرأس البيضاء الانسيابية المندمجة مع الجسم
+    // 1. مقدمة الرأس الفيروزية المطفية المندمجة مع الجسم
     final headShape = Path()
-      ..moveTo(-headRadius * 0.65, -headRadius * 0.96)
+      ..moveTo(-headRadius * 0.55, -headRadius * 0.96)
       ..quadraticBezierTo(
         headRadius * 0.35,
         -headRadius * 1.02,
-        headRadius * 0.96,
-        -headRadius * 0.32,
+        headRadius * 0.92,
+        -headRadius * 0.34,
       )
       ..quadraticBezierTo(
-        headRadius * 1.12,
+        headRadius * 1.06,
         0,
-        headRadius * 0.96,
-        headRadius * 0.32,
+        headRadius * 0.92,
+        headRadius * 0.34,
       )
       ..quadraticBezierTo(
         headRadius * 0.35,
         headRadius * 1.02,
-        -headRadius * 0.65,
+        -headRadius * 0.55,
         headRadius * 0.96,
       )
       ..close();
 
-    canvas.drawPath(headShape, Paint()..color = const Color(0xFFF3F4F6));
+    canvas.drawPath(headShape, Paint()..color = const Color(0xFF14B8A6));
 
-    // 2. ظلال جانبية خفيفة جداً لإبراز الاستدارة بدون تعقيد
+    // 2. ظلال جانبية فيروزية أهدأ لإبراز الاستدارة بدون تعقيد
     final sideShadePaint = Paint()
-      ..color = const Color(0xFFD1D5DB)
+      ..color = const Color(0xFF0F766E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.0, headRadius * 0.08)
+      ..strokeWidth = max(1.1, headRadius * 0.085)
       ..strokeCap = StrokeCap.round;
 
     for (final side in [-1.0, 1.0]) {
       canvas.drawLine(
-        Offset(-headRadius * 0.45, side * headRadius * 0.88),
-        Offset(headRadius * 0.55, side * headRadius * 0.72),
+        Offset(-headRadius * 0.35, side * headRadius * 0.86),
+        Offset(headRadius * 0.55, side * headRadius * 0.70),
         sideShadePaint,
       );
     }
 
-    // 3. العيون البيضاء الدائرية والبؤبؤ مع لمعة خفيفة وخط حاجب علوي بسيط
+    // 3. العيون البيضاء الدائرية والبؤبؤ مع لمعة خفيفة وخط حاجب علوي واضح
     final eyeRingPaint = Paint()
-      ..color = const Color(0xFF1F2937)
+      ..color = const Color(0xFF042F2E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.0, headRadius * 0.065);
+      ..strokeWidth = max(1.1, headRadius * 0.075);
 
     final browLinePaint = Paint()
-      ..color = const Color(0xFF1F2937)
+      ..color = const Color(0xFF042F2E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.0, headRadius * 0.06)
+      ..strokeWidth = max(1.1, headRadius * 0.07)
       ..strokeCap = StrokeCap.round;
 
     for (final side in [-1.0, 1.0]) {
-      final eyeCenter = Offset(headRadius * 0.32, side * headRadius * 0.34);
-      final eyeR = max(2.2, headRadius * 0.22);
+      final eyeCenter = Offset(headRadius * 0.24, side * headRadius * 0.38);
+      final eyeR = max(2.5, headRadius * 0.25);
 
       canvas.drawCircle(eyeCenter, eyeR, Paint()..color = Colors.white);
       canvas.drawCircle(eyeCenter, eyeR, eyeRingPaint);
@@ -870,35 +870,35 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
       );
       canvas.drawCircle(
         pupilCenter,
-        eyeR * 0.48,
-        Paint()..color = const Color(0xFF111827),
+        eyeR * 0.50,
+        Paint()..color = const Color(0xFF0F172A),
       );
       canvas.drawCircle(
         Offset(pupilCenter.dx + eyeR * 0.14, pupilCenter.dy - side * eyeR * 0.14),
-        max(0.7, eyeR * 0.16),
+        max(0.8, eyeR * 0.17),
         Paint()..color = Colors.white,
       );
 
-      // حاجب علوي خفيف متجه نحو الأمام
+      // حاجب علوي واضح متجه نحو الأمام
       canvas.drawLine(
-        Offset(headRadius * 0.10, side * headRadius * 0.54),
-        Offset(headRadius * 0.52, side * headRadius * 0.48),
+        Offset(headRadius * 0.02, side * headRadius * 0.60),
+        Offset(headRadius * 0.48, side * headRadius * 0.54),
         browLinePaint,
       );
     }
 
-    // 4. منحنيات ملامح أمامية خفيفة جداً
+    // 4. منحنيات ملامح أمامية واضحة على الفيروزي المطفي
     final noseHintPaint = Paint()
-      ..color = const Color(0xFF6B7280)
+      ..color = const Color(0xFF042F2E)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = max(0.9, headRadius * 0.05)
+      ..strokeWidth = max(1.0, headRadius * 0.065)
       ..strokeCap = StrokeCap.round;
 
     canvas.drawArc(
       Rect.fromCenter(
-        center: Offset(headRadius * 0.66, 0),
-        width: headRadius * 0.22,
-        height: headRadius * 0.34,
+        center: Offset(headRadius * 0.62, 0),
+        width: headRadius * 0.24,
+        height: headRadius * 0.38,
       ),
       -pi * 0.35,
       pi * 0.70,
