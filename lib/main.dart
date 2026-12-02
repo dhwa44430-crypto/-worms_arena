@@ -483,7 +483,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
   static const int maxSegmentCount = 20000;
   static const int baseSegmentCount = 5;
   static const int _scorePerSegment = 2;
-  static const String _headEmoji = '🦁';
+  static const String _headEmoji = '🐰';
   static const Color _lionBodyColor = Color(0xFF2563EB);
   static final Map<int, ui.Paragraph> _emojiParagraphCache = {};
 
@@ -799,111 +799,39 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
     }
   }
 
+  ui.Paragraph _getEmojiParagraph(double fontSize) {
+    final key = fontSize.round().clamp(8, 256);
+    final cached = _emojiParagraphCache[key];
+    if (cached != null) return cached;
+
+    final builder = ui.ParagraphBuilder(
+      ui.ParagraphStyle(
+        textAlign: TextAlign.center,
+        maxLines: 1,
+      ),
+    )..pushStyle(
+        ui.TextStyle(
+          fontSize: key.toDouble(),
+        ),
+      )..addText(_headEmoji);
+
+    final paragraph = builder.build()
+      ..layout(ui.ParagraphConstraints(width: key.toDouble() * 1.4));
+    _emojiParagraphCache[key] = paragraph;
+    return paragraph;
+  }
+
   void _drawLionHead(Canvas canvas, Vector2 headPos, double headRadius) {
     canvas.save();
     canvas.translate(headPos.x, headPos.y);
     // في هذا النظام +X يمثل اتجاه الحركة للأمام، و-X يمثل الخلف (مكان الجذع)
-    canvas.rotate(angle);
+    canvas.rotate(angle + pi / 2);
 
-    // 1. مقدمة الرأس الفيروزية المطفية المندمجة مع الجسم
-    final headShape = Path()
-      ..moveTo(-headRadius * 0.55, -headRadius * 0.96)
-      ..quadraticBezierTo(
-        headRadius * 0.35,
-        -headRadius * 1.02,
-        headRadius * 0.92,
-        -headRadius * 0.34,
-      )
-      ..quadraticBezierTo(
-        headRadius * 1.06,
-        0,
-        headRadius * 0.92,
-        headRadius * 0.34,
-      )
-      ..quadraticBezierTo(
-        headRadius * 0.35,
-        headRadius * 1.02,
-        -headRadius * 0.55,
-        headRadius * 0.96,
-      )
-      ..close();
-
-    canvas.drawPath(headShape, Paint()..color = const Color(0xFF14B8A6));
-
-    // 2. ظلال جانبية فيروزية أهدأ لإبراز الاستدارة بوضوح
-    final sideShadePaint = Paint()
-      ..color = const Color(0xFF0F766E)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.6, headRadius * 0.11)
-      ..strokeCap = StrokeCap.round;
-
-    for (final side in [-1.0, 1.0]) {
-      canvas.drawLine(
-        Offset(-headRadius * 0.35, side * headRadius * 0.86),
-        Offset(headRadius * 0.55, side * headRadius * 0.70),
-        sideShadePaint,
-      );
-    }
-
-    // 3. العيون البيضاء الدائرية والبؤبؤ وخط الحاجب بوضوح أعلى
-    final eyeRingPaint = Paint()
-      ..color = const Color(0xFF042F2E)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.6, headRadius * 0.10);
-
-    final browLinePaint = Paint()
-      ..color = const Color(0xFF042F2E)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.6, headRadius * 0.10)
-      ..strokeCap = StrokeCap.round;
-
-    for (final side in [-1.0, 1.0]) {
-      final eyeCenter = Offset(headRadius * 0.24, side * headRadius * 0.38);
-      final eyeR = max(3.2, headRadius * 0.28);
-
-      canvas.drawCircle(eyeCenter, eyeR, Paint()..color = Colors.white);
-      canvas.drawCircle(eyeCenter, eyeR, eyeRingPaint);
-
-      final pupilCenter = Offset(
-        eyeCenter.dx + eyeR * 0.22,
-        eyeCenter.dy + side * eyeR * 0.08,
-      );
-      canvas.drawCircle(
-        pupilCenter,
-        eyeR * 0.52,
-        Paint()..color = const Color(0xFF0F172A),
-      );
-      canvas.drawCircle(
-        Offset(pupilCenter.dx + eyeR * 0.14, pupilCenter.dy - side * eyeR * 0.14),
-        max(1.1, eyeR * 0.20),
-        Paint()..color = Colors.white,
-      );
-
-      // حاجب علوي واضح متجه نحو الأمام
-      canvas.drawLine(
-        Offset(headRadius * 0.02, side * headRadius * 0.60),
-        Offset(headRadius * 0.48, side * headRadius * 0.54),
-        browLinePaint,
-      );
-    }
-
-    // 4. منحنيات ملامح أمامية واضحة على الفيروزي المطفي
-    final noseHintPaint = Paint()
-      ..color = const Color(0xFF042F2E)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = max(1.5, headRadius * 0.095)
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawArc(
-      Rect.fromCenter(
-        center: Offset(headRadius * 0.62, 0),
-        width: headRadius * 0.26,
-        height: headRadius * 0.40,
-      ),
-      -pi * 0.35,
-      pi * 0.70,
-      false,
-      noseHintPaint,
+    final fontSize = max(12.0, headRadius * 2.1);
+    final paragraph = _getEmojiParagraph(fontSize);
+    canvas.drawParagraph(
+      paragraph,
+      Offset(-paragraph.width / 2, -paragraph.height / 2),
     );
 
     canvas.restore();
