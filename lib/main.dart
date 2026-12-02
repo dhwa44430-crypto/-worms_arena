@@ -815,7 +815,7 @@ class WormPlayer extends Component with HasGameReference<WormsArenaGame> {
 
     canvas.save();
     canvas.translate(headPos.x, headPos.y);
-    canvas.rotate(angle + pi / 2);
+    canvas.rotate(angle);
 
     final size = headRadius * 2.5;
     final srcRect = Rect.fromLTWH(
